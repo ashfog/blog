@@ -3,8 +3,12 @@ import SiteMark from "./SiteMark.astro";
 import { colorModeStorageKey, directionForLanguage, siteConfig } from "../config/site";
 import { getThemeManifest } from "../themes/registry";
 
-const currentPath = Astro.url.pathname;
-const links = siteConfig.theme.id === "ashfog-gallery"
+interface Props { language?: "en" | "zh-CN"; switchTarget?: string; }
+const { language = "en", switchTarget } = Astro.props;
+const isZh = language === "zh-CN";
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const chineseLinks = [{ label: "首页", href: "/zh" }, { label: "文章", href: "/zh/#latest" }, { label: "英文专题", href: "/topics" }, { label: "关于", href: "/about" }];
+const links = isZh ? chineseLinks : siteConfig.theme.id === "ashfog-gallery"
   ? siteConfig.navigation.filter((link) => link.href !== "/")
   : siteConfig.navigation;
 const activeTheme = getThemeManifest(siteConfig.theme.id);
@@ -12,15 +16,15 @@ const lightThemeColor = activeTheme.themeColors.light;
 const darkThemeColor = activeTheme.themeColors.dark;
 ---
 
-<header class="site-header" lang={siteConfig.site.language} dir={directionForLanguage(siteConfig.site.language)}>
+<header class="site-header" lang={language} dir={directionForLanguage(language)}>
   <div class="page-shell header-inner">
-    <a class="brand" href="/" aria-label={`${siteConfig.site.name} home`}>
+    <a class="brand" href={isZh ? "/zh" : "/"} aria-label={isZh ? "ASHFOG 中文首页" : `${siteConfig.site.name} home`}>
       <SiteMark />
       <span>{siteConfig.site.shortName}</span>
-      {siteConfig.site.headerLabel && <em>{siteConfig.site.headerLabel}</em>}
+      {siteConfig.site.headerLabel && <em>{isZh ? "中文" : siteConfig.site.headerLabel}</em>}
     </a>
 
-    <nav aria-label="Primary navigation">
+    <nav aria-label={isZh ? "主导航" : "Primary navigation"}>
       {
         links.map((link) => (
           <a
@@ -39,12 +43,13 @@ const darkThemeColor = activeTheme.themeColors.dark;
     </nav>
 
     <div class="header-actions">
-      <a class="search-link" href="/search" aria-label="Search">
+      <a class="language-link" href={switchTarget ?? (isZh ? "/" : "/zh")} lang={isZh ? "en" : "zh-CN"} hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"} aria-label={isZh ? "Read in English" : "切换为中文"}>{isZh ? "EN" : "中文"}</a>
+      <a class="search-link" href={isZh ? "/zh/#search" : "/search"} aria-label={isZh ? "搜索中文文章" : "Search"}>
         <span aria-hidden="true">⌕</span>
-        <span>Search</span>
+        <span>{isZh ? "搜索" : "Search"}</span>
       </a>
       {siteConfig.theme.allowColorModeToggle && (
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label={isZh ? "切换深浅模式" : "Toggle color theme"}>
           <span class="sun" aria-hidden="true">◐</span>
           <span class="moon" aria-hidden="true">◑</span>
         </button>
@@ -55,6 +60,11 @@ const darkThemeColor = activeTheme.themeColors.dark;
 
 <script is:inline define:vars={{ colorModeStorageKey, lightThemeColor, darkThemeColor }}>
   const root = document.documentElement;
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("[data-read-language]") : null;
+    if (!link || !["en", "zh-CN"].includes(link.dataset.readLanguage)) return;
+    try { localStorage.setItem("ashfog-reader-language", link.dataset.readLanguage); } catch {}
+  });
   document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = next;
@@ -173,6 +183,7 @@ const darkThemeColor = activeTheme.themeColors.dark;
     gap: 10px;
   }
 
+  .language-link,
   .search-link,
   .theme-toggle {
     display: inline-flex;
@@ -185,6 +196,9 @@ const darkThemeColor = activeTheme.themeColors.dark;
     color: var(--muted);
   }
 
+  .language-link { min-width: 44px; min-height: 44px; padding: 0 7px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+  .language-link:hover { color: var(--accent); }
+  @media (max-width: 540px) { .header-actions { gap: 5px; } }
   .search-link {
     gap: 6px;
     padding: 0 13px;

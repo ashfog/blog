@@ -30,8 +30,16 @@ const isGallery = siteConfig.theme.id === "ashfog-gallery";
 <BaseLayout
   title={`${siteConfig.site.name} — Independent Articles`}
   description={siteConfig.site.description}
+  languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}
   image={isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
 >
+  <script is:inline>
+    try {
+      if (!location.search && !location.hash && localStorage.getItem("ashfog-reader-language") === "zh-CN") {
+        location.replace("/zh");
+      }
+    } catch {}
+  </script>
   {isEmber ? <EmberHome articles={articles} /> : isGallery ? <GalleryHome articles={articles} /> : isHorizon ? <HorizonHome articles={articles} /> : isHumanist ? (
     <>
       <section class="humanist-hero page-shell">

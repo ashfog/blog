@@ -81,13 +81,17 @@ export function getPageImage(page: string) {
 
 export function getArticleHeroImage(article: ArticleEntry) {
   if (article.data.heroImageUrl && article.data.heroImageAlt) {
+    const main = article.data.heroImageUrl;
+    const imageIsLocal = main.startsWith("/images/articles/");
+    const hasMainCover = imageIsLocal && main.endsWith("/cover.webp");
+    const small = hasMainCover ? main.replace(/cover\.webp$/, "cover-768.webp") : main;
     return {
       id: `external-${getArticleSlug(article)}`,
       alt: article.data.heroImageAlt,
       variant: "main" as const,
-      src: article.data.heroImageUrl,
-      largeSrc: article.data.heroImageUrl,
-      srcset: article.data.heroImageUrl,
+      src: small,
+      largeSrc: main,
+      srcset: hasMainCover ? `${small} 768w, ${main} 1536w` : main,
       width: imageLibrary.dimensions.width,
       height: imageLibrary.dimensions.height
     };

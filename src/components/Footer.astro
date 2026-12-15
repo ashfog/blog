@@ -2,6 +2,8 @@
 import SiteMark from "./SiteMark.astro";
 import { directionForLanguage, siteConfig } from "../config/site";
 
+interface Props { language?: "en" | "zh-CN"; }
+const isZh = Astro.props.language === "zh-CN";
 const socialLinks = [
   { label: "GitHub", href: siteConfig.social.github },
   { label: "X", href: siteConfig.social.x },
@@ -9,24 +11,24 @@ const socialLinks = [
 ].filter((link) => link.href);
 ---
 
-<footer id="site-footer" class="site-footer" lang={siteConfig.site.language} dir={directionForLanguage(siteConfig.site.language)}>
+<footer id="site-footer" class="site-footer" lang={isZh ? "zh-CN" : siteConfig.site.language} dir={directionForLanguage(siteConfig.site.language)}>
   <div class="page-shell footer-grid">
     <div class="footer-brand">
-      <a href="/"><SiteMark compact /> <strong>{siteConfig.site.shortName}</strong></a>
-      <p>{siteConfig.site.tagline}<br />{siteConfig.site.description}</p>
+      <a href={isZh ? "/zh" : "/"}><SiteMark compact /> <strong>{siteConfig.site.shortName}</strong></a>
+      <p>{isZh ? "多看一眼。独立报道值得关注的技术、项目和想法。" : siteConfig.site.tagline}<br />{!isZh && siteConfig.site.description}</p>
     </div>
 
     <div>
-      <span>Read</span>
-      <a href="/articles">Latest Articles</a>
-      <a href="/topics">Browse Topics</a>
-      <a href="/search">Search</a>
+      <span>{isZh ? "阅读" : "Read"}</span>
+      <a href={isZh ? "/zh/#latest" : "/articles"}>{isZh ? "最新文章" : "Latest Articles"}</a>
+      <a href="/topics">{isZh ? "英文专题" : "Browse Topics"}</a>
+      <a href={isZh ? "/zh/#search" : "/search"}>{isZh ? "搜索中文文章" : "Search"}</a>
     </div>
 
     <div>
-      <span>Follow</span>
-      <a href="/rss.xml">RSS Feed</a>
-      <a href="/about">About {siteConfig.site.shortName}</a>
+      <span>{isZh ? "关注" : "Follow"}</span>
+      <a href={isZh ? "/zh/rss.xml" : "/rss.xml"}>{isZh ? "中文 RSS" : "RSS Feed"}</a>
+      <a href="/about">{isZh ? "关于" : "About"} {siteConfig.site.shortName}</a>
       {socialLinks.map((link) => <a href={link.href}>{link.label}</a>)}
     </div>
   </div>
@@ -41,7 +43,7 @@ const socialLinks = [
         >{siteConfig.publisher.email}</a>
       )}
     </div>
-    <span>{siteConfig.theme.id === "ashfog-gallery" ? "Made for the curious" : siteConfig.site.description}</span>
+    <span>{isZh ? "独立写作，附原始资料。" : siteConfig.theme.id === "ashfog-gallery" ? "Made for the curious" : siteConfig.site.description}</span>
     {siteConfig.theme.id === "ashfog-gallery" && (
       <a class="gallery-footer-rss" href="/rss.xml">RSS Feed ↗</a>
     )}

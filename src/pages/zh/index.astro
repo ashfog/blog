@@ -1,0 +1,113 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getArticleHeroImage, getPageImage } from "../../lib/images";
+import { articleReadingMinutes, formatArticleDate, getArticles, getArticleSlug } from "../../lib/articles";
+
+const articles = (await getArticles(true)).filter((article) => Boolean(article.data.translationOf));
+const topics: Record<string, string> = {
+  models: "模型", agents: "智能体", "open-source": "开源", "developer-tools": "开发工具",
+  infrastructure: "基础设施", research: "研究", hardware: "硬件", security: "安全",
+  policy: "政策", web: "网络", media: "媒体", culture: "文化", community: "社区"
+};
+const categories = [...new Set(articles.map((article) => article.data.category))];
+const [lead] = articles;
+const cover = lead ? getArticleHeroImage(lead) : undefined;
+---
+<BaseLayout title="ASHFOG 中文 · 独立技术刊物"
+  description="ASHFOG 中文版。独立报道值得关注的技术、开源项目、智能体工作流，以及它们如何改变我们的工作。"
+  language="zh-CN" pageType="CollectionPage" image={cover?.largeSrc ?? getPageImage("home")?.largeSrc}
+  languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}>
+  <div class="page-shell ember-home zh-home">
+    <section class="ember-intro" aria-labelledby="zh-masthead">
+      <div class="ember-issue"><span>ASHFOG 独立技术刊物</span><span>AI / 开源 / 工具</span></div>
+      <div class="ember-intro-copy">
+        <h1 id="zh-masthead">多看一眼。</h1>
+        <p>技术、工具和改变我们工作方式的想法。每篇都附原始资料。</p>
+      </div>
+    </section>
+    {lead && <section class="ember-lead" aria-labelledby="zh-featured">
+      <a href={`/articles/${getArticleSlug(lead)}`} class="ember-lead-image" tabindex="-1" aria-hidden="true">
+        {cover && <img src={cover.src} srcset={cover.srcset} sizes="(max-width: 760px) 94vw, 56vw" width={cover.width} height={cover.height} alt="" loading="eager" decoding="async" fetchpriority="high" />}
+      </a>
+      <div class="ember-lead-content">
+        <span class="ember-label">最新文章 · {topics[lead.data.category]}</span>
+        <h2 id="zh-featured"><a href={`/articles/${getArticleSlug(lead)}`}>{lead.data.title}</a></h2>
+        <p>{lead.data.description}</p>
+        <div class="ember-byline">
+          <time datetime={lead.data.publishedAt.toISOString()}>{formatArticleDate(lead.data.publishedAt, "zh-CN")}</time>
+          <span>{articleReadingMinutes(lead)} 分钟阅读</span>
+        </div>
+      </div>
+    </section>}
+    <section id="latest" class="ember-recent" aria-labelledby="zh-recent-title">
+      <div class="ember-section-title">
+        <div><div class="ember-label">文章索引</div><h2 id="zh-recent-title">中文文章</h2></div>
+        <a class="ember-archive-link" href="/zh/rss.xml">中文 RSS</a>
+      </div>
+      {articles.length === 0 ? <p>第一批中文文章上线后会出现在这里。也可以先<a class="zh-underline" href="/">浏览英文版</a>。</p> : <>
+        <form class="zh-search" id="search" role="search" data-zh-controls hidden>
+          <label>搜索中文文章 <input type="search" placeholder="搜索标题、摘要或标签" data-zh-query /></label>
+          <label>栏目 <select data-zh-topic><option value="">全部栏目</option>{categories.map((c) => <option value={c}>{topics[c] ?? c}</option>)}</select></label>
+        </form>
+        <p class="zh-result" data-zh-count aria-live="polite"></p>
+        <div class="ember-grid">
+          {articles.map((article) => {
+            const image = getArticleHeroImage(article);
+            return <article class="ember-card" data-zh-card={article.data.category} data-zh-keywords={article.data.tags.join(" ")}>
+              <a class="ember-card-link" href={`/articles/${getArticleSlug(article)}`}>
+                <figure>{image && <img src={image.src} srcset={image.srcset} sizes="(max-width: 580px) 94vw, (max-width: 900px) 46vw, 400px" width={image.width} height={image.height} loading="lazy" decoding="async" alt="" />}</figure>
+                <div class="ember-card-copy">
+                  <span class="ember-label">{topics[article.data.category]}</span>
+                  <h3>{article.data.title}</h3>
+                  <p class="zh-card-dek">{article.data.description}</p>
+                  <div class="ember-byline">
+                    <time datetime={article.data.publishedAt.toISOString()}>{formatArticleDate(article.data.publishedAt, "zh-CN")}</time>
+                    <span>{articleReadingMinutes(article)} 分钟阅读</span>
+                  </div>
+                </div>
+              </a>
+            </article>;
+          })}
+        </div>
+      </>}
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("[data-zh-controls]");
+  const query = form?.querySelector<HTMLInputElement>("[data-zh-query]");
+  const topic = form?.querySelector<HTMLSelectElement>("[data-zh-topic]");
+  const count = document.querySelector<HTMLElement>("[data-zh-count]");
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-zh-card]")];
+  if (form && query && topic) {
+    form.hidden = false;
+    const requestedTopic = new URLSearchParams(location.search).get("topic");
+    if (requestedTopic && [...topic.options].some((option) => option.value === requestedTopic)) topic.value = requestedTopic;
+    const filter = () => {
+      const text = query.value.trim().toLocaleLowerCase("zh-CN");
+      for (const card of cards) {
+        const content = `${card.textContent} ${card.dataset.zhKeywords}`.toLocaleLowerCase("zh-CN");
+        card.hidden = !content.includes(text) || (!!topic.value && card.dataset.zhCard !== topic.value);
+      }
+      if (count) count.textContent = `显示 ${cards.filter((card) => !card.hidden).length} 篇文章`;
+    };
+    form.addEventListener("submit", (event) => { event.preventDefault(); filter(); });
+    form.addEventListener("input", filter);
+    filter();
+  }
+</script>
+<style>
+  .zh-home { padding-bottom: 50px; }
+  .zh-home :is(h1,h2,h3) { letter-spacing: -.035em; }
+  .zh-home .ember-intro h1 { line-height: 1.13; }
+  .zh-home .ember-card h3 { line-height: 1.25; margin-bottom: 8px; }
+  .zh-card-dek { color: var(--muted); margin: 0 0 14px; font-size: .95rem; }
+  .zh-underline { color: var(--accent); text-decoration: underline; }
+  .zh-search { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 18px 0 10px; scroll-margin-top: 150px; }
+  .zh-search[hidden] { display: none; }
+  .zh-search label { display: grid; gap: 6px; min-width: 0; font-size: .9rem; color: var(--muted); }
+  .zh-search label:first-child { flex: 1 1 240px; max-width: 440px; }
+  .zh-search :is(input,select) { width: 100%; min-height: 44px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink); border-radius: 6px; font: inherit; }
+  .zh-result { color: var(--faint); font-size: .9rem; }
+</style>

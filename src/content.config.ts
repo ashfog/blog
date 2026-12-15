@@ -7,6 +7,7 @@ const imageIds = new Set([
   ...imageLibrary.pageImages.map((image) => image.id)
 ]);
 const tagPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const localImagePath = /^\/images\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/;
 const httpsImageUrl = z.string().url().refine((url) => url.startsWith("https://"), {
   message: "External image URLs must use HTTPS"
 });
@@ -19,6 +20,7 @@ const articles = defineCollection({
     publishedAt: z.coerce.date(),
     updatedAt: z.coerce.date().optional(),
     language: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/).optional(),
+    translationOf: z.string().regex(tagPattern).optional(),
     category: z.enum([
       "models",
       "agents",
@@ -41,7 +43,7 @@ const articles = defineCollection({
     heroImageId: z.string().refine((id) => imageIds.has(id), {
       message: "heroImageId must reference editorial/image-library.json"
     }).optional(),
-    heroImageUrl: httpsImageUrl.optional(),
+    heroImageUrl: z.union([httpsImageUrl, z.string().regex(localImagePath)]).optional(),
     heroImageAlt: z.string().trim().min(5).max(180).optional(),
     featured: z.boolean().default(false),
     sources: z.array(z.object({
@@ -51,6 +53,9 @@ const articles = defineCollection({
       })
     })).default([])
   }).strict().superRefine((data, context) => {
+    if (data.translationOf && data.language !== "zh-CN") {
+      context.addIssue({ code: "custom", path: ["language"], message: "Paired translations must declare language: zh-CN" });
+    }
     if (data.heroImageId && data.heroImageUrl) {
       context.addIssue({
         code: "custom",

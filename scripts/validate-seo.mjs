@@ -102,7 +102,10 @@ for (const file of htmlFiles) {
   const documentLanguage = languageMatch[1];
   assert.match(documentLanguage, /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, `${label}: valid language declaration`);
   assert.match(html, new RegExp(`<html lang="${documentLanguage}" dir="${directionForLanguage(documentLanguage)}"`), `${label}: language direction`);
-  if (!label.replaceAll("\\", "/").startsWith("articles/")) {
+  const normalizedLabel = label.replaceAll("\\", "/");
+  if (normalizedLabel.startsWith("zh/")) {
+    assert.equal(documentLanguage, "zh-CN", `${label}: Chinese edition language declaration`);
+  } else if (!normalizedLabel.startsWith("articles/")) {
     assert.equal(documentLanguage, siteConfig.site.language, `${label}: site-default language declaration`);
   }
   assert.match(html, /<meta name="description" content="[^"]+"/, `${label}: description`);
@@ -116,6 +119,18 @@ for (const file of htmlFiles) {
   if (structuredArticle) {
     assert.equal(structuredArticle.inLanguage, documentLanguage, `${label}: article structured-data language`);
     validateExternalArticleBodyLinks(html, label);
+    const pairs = [...html.matchAll(/<link rel="alternate" hreflang="(en|zh-CN)" href="([^"]+)"/gu)];
+    if (pairs.length) {
+      assert.deepEqual(pairs.map((p) => p[1]).sort(), ["en", "zh-CN"], `${label}: paired language alternatives`);
+      const here = pairs.find((p) => p[1] === documentLanguage);
+      const other = pairs.find((p) => p[1] !== documentLanguage);
+      assert.ok(here && other, `${label}: paired language matches page metadata`);
+      const otherUrl = new URL(other[2]);
+      assert.equal(otherUrl.origin, siteOrigin, `${label}: language counterpart stays on site`);
+      assert.ok(/^\/articles\/[a-z0-9-]+\/?$/u.test(otherUrl.pathname), `${label}: language counterpart path`);
+      const counterpart = await read(path.join(otherUrl.pathname.slice(1), "index.html"));
+      assert.ok(counterpart.includes(`hreflang="${documentLanguage}" href="${here[2]}"`), `${label}: reciprocal language counterpart`);
+    }
   }
 }
 

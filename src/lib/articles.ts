@@ -16,9 +16,9 @@ export interface ActiveArticleCategory {
   latestAt: Date;
 }
 
-export async function getArticles() {
+export async function getArticles(includeTranslations = false) {
   const articles = await getCollection("articles");
-  return articles.sort(
+  return articles.filter((article) => includeTranslations || !article.data.translationOf).sort(
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime()
   );
 }

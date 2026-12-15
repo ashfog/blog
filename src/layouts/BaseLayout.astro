@@ -11,6 +11,8 @@ interface Props {
   description?: string;
   language?: string;
   image?: string;
+  languageOptions?: Array<{ language: "en" | "zh-CN"; path: string }>;
+  assetImage?: { width: number; height: number };
   type?: "website" | "article";
   pageType?: "WebPage" | "CollectionPage" | "AboutPage";
   noindex?: boolean;
@@ -32,6 +34,8 @@ const {
   description = siteConfig.site.description,
   language = siteConfig.site.language,
   image,
+  languageOptions = [],
+  assetImage,
   type = "website",
   pageType = "WebPage",
   noindex = false,
@@ -65,6 +69,11 @@ const defaultColorMode = siteConfig.theme.defaultColorMode;
 const lightThemeColor = activeTheme.themeColors.light;
 const darkThemeColor = activeTheme.themeColors.dark;
 const documentDirection = directionForLanguage(language);
+const uiLanguage = language.toLowerCase().startsWith("zh") ? "zh-CN" : "en";
+const pairedLinks = languageOptions.length === 2 ? languageOptions : [];
+const switchTarget = pairedLinks.find((item) => item.language !== uiLanguage)?.path;
+const preferredTitle = uiLanguage === "zh-CN" ? "ASHFOG 中文 RSS" : `${siteConfig.site.name} RSS`;
+const preferredRss = uiLanguage === "zh-CN" ? "/zh/rss.xml" : "/rss.xml";
 
 const graph: Array<Record<string, unknown>> = [
   {
@@ -162,12 +171,15 @@ const jsonLd = JSON.stringify({
     )}
     <meta id="site-theme-color" name="theme-color" content={lightThemeColor} />
     <link rel="canonical" href={canonical} />
+    {pairedLinks.map((item) => <link rel="alternate" hreflang={item.language} href={new URL(item.path, site)} />)}
+    {pairedLinks.length === 2 && <link rel="alternate" hreflang="x-default" href={new URL(pairedLinks.find((item) => item.language === "en")!.path, site)} />}
     <link rel="icon" href={siteConfig.branding.favicon} />
-    <link rel="alternate" type="application/rss+xml" title={`${siteConfig.site.name} RSS`} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={preferredTitle} href={preferredRss} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={siteConfig.site.name} />
     {language === siteConfig.site.language && <meta property="og:locale" content={ogLocale} />}
+    {uiLanguage === "zh-CN" && language !== siteConfig.site.language && <meta property="og:locale" content="zh_CN" />}
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -184,8 +196,8 @@ const jsonLd = JSON.stringify({
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {imageUrl && <meta property="og:image" content={imageUrl} />}
-    {imageUrl && <meta property="og:image:width" content="1536" />}
-    {imageUrl && <meta property="og:image:height" content="1024" />}
+    {imageUrl && <meta property="og:image:width" content={String(assetImage?.width ?? 1536)} />}
+    {imageUrl && <meta property="og:image:height" content={String(assetImage?.height ?? 1024)} />}
     {imageMimeType && <meta property="og:image:type" content={imageMimeType} />}
     {imageUrl && <meta name="twitter:image" content={imageUrl} />}
     <script type="application/ld+json" set:html={jsonLd}></script>
@@ -203,11 +215,11 @@ const jsonLd = JSON.stringify({
     <title>{fullTitle}</title>
   </head>
   <body>
-    <Header />
+    <Header language={uiLanguage} switchTarget={switchTarget} />
     <main>
       <slot />
     </main>
-    <Footer />
+    <Footer language={uiLanguage} />
     <BackToTop />
   </body>
 </html>
