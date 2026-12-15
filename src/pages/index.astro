@@ -2,6 +2,7 @@
 import ArticleCard from "../components/ArticleCard.astro";
 import HumanistArticleCard from "../components/HumanistArticleCard.astro";
 import HorizonHome from "../components/HorizonHome.astro";
+import EmberHome from "../themes/ashfog-ember/EmberHome.astro";
 import GalleryHome from "../themes/ashfog-gallery/GalleryHome.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import {
@@ -22,6 +23,7 @@ const railArticles = articles.slice(0, 8);
 const pageImage = getPageImage("home");
 const isHumanist = siteConfig.theme.id === "ashfog-humanist";
 const isHorizon = siteConfig.theme.id === "ashfog-horizon";
+const isEmber = siteConfig.theme.id === "ashfog-ember";
 const isGallery = siteConfig.theme.id === "ashfog-gallery";
 ---
 
@@ -30,7 +32,7 @@ const isGallery = siteConfig.theme.id === "ashfog-gallery";
   description={siteConfig.site.description}
   image={isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
 >
-  {isGallery ? <GalleryHome articles={articles} /> : isHorizon ? <HorizonHome articles={articles} /> : isHumanist ? (
+  {isEmber ? <EmberHome articles={articles} /> : isGallery ? <GalleryHome articles={articles} /> : isHorizon ? <HorizonHome articles={articles} /> : isHumanist ? (
     <>
       <section class="humanist-hero page-shell">
         <div class="humanist-intro">

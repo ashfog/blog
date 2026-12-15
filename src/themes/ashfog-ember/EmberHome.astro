@@ -1,0 +1,98 @@
+---
+import { getArticleHeroImage } from "../../lib/images";
+import { articleReadingMinutes, categoryLabels, formatArticleDate, getArticleSlug, getActiveArticleCategories, type ArticleEntry } from "../../lib/articles";
+import { directionForLanguage, siteConfig } from "../../config/site";
+
+interface Props { articles: ArticleEntry[] }
+const { articles } = Astro.props;
+const [lead, ...rest] = articles;
+const leadImage = lead && getArticleHeroImage(lead);
+const leadLanguage = lead?.data.language ?? siteConfig.site.language;
+const categories = getActiveArticleCategories(articles, 5);
+const topicSet = new Set(categories.map((category) => category.slug));
+const grid = rest.slice(0, 9);
+const filters = getActiveArticleCategories(grid, 12);
+---
+<div class="ember-home page-shell">
+  <section class="ember-intro" aria-labelledby="ember-masthead">
+    <div class="ember-issue"><span>THE INDEPENDENT TECHNOLOGY JOURNAL</span><span>AI / TOOLS / WEB</span></div>
+    <div class="ember-intro-copy">
+      <h1 id="ember-masthead">Look closer.</h1>
+      <p>Independent writing on technology, tools, and the ideas shaping how we work.</p>
+    </div>
+  </section>
+
+  {lead && (
+    <section class="ember-lead" aria-labelledby="ember-featured">
+      <a class="ember-lead-image" href={`/articles/${getArticleSlug(lead)}`} tabindex="-1" aria-hidden="true">
+        {leadImage && <img src={leadImage.src} srcset={leadImage.srcset} sizes="(max-width: 760px) 94vw, (max-width: 1200px) 56vw, 742px" width={leadImage.width} height={leadImage.height} alt="" loading="eager" decoding="async" fetchpriority="high" />}
+        {!leadImage && <span>ASHFOG</span>}
+      </a>
+      <div class="ember-lead-content">
+        <div class="ember-label">LATEST STORY <span></span> {categoryLabels[lead.data.category] ?? lead.data.category}</div>
+        <h2 id="ember-featured" lang={leadLanguage} dir={directionForLanguage(leadLanguage)}><a href={`/articles/${getArticleSlug(lead)}`}>{lead.data.title}</a></h2>
+        <p lang={leadLanguage} dir={directionForLanguage(leadLanguage)}>{lead.data.description}</p>
+        <div class="ember-byline"><time datetime={lead.data.publishedAt.toISOString()}>{formatArticleDate(lead.data.publishedAt)}</time><span>{articleReadingMinutes(lead)} min read</span></div>
+      </div>
+    </section>
+  )}
+
+  {grid.length > 0 && <section id="recent" class="ember-recent" aria-labelledby="ember-recent-title">
+    <div class="ember-section-title">
+      <div><span class="ember-label">THE INDEX</span><h2 id="ember-recent-title">Recent writing</h2></div>
+      <a class="ember-archive-link" href="/articles">All articles</a>
+    </div>
+    <div class="ember-filters" data-ember-filters aria-label="Filter recent articles" hidden>
+      <button type="button" aria-pressed="true" data-ember-filter="all">All</button>
+      {filters.map((category) => <button type="button" aria-pressed="false" data-ember-filter={category.slug}>{category.label}</button>)}
+    </div>
+    <div class="ember-grid">
+      {grid.map((article) => {
+        const image = getArticleHeroImage(article);
+        const language = article.data.language ?? siteConfig.site.language;
+        const label = categoryLabels[article.data.category] ?? article.data.category;
+        return (
+          <article class="ember-card" data-ember-card={article.data.category}>
+            <a class="ember-card-link" href={`/articles/${getArticleSlug(article)}`}>
+              <figure>{image && <img src={image.src} srcset={image.srcset} sizes="(max-width: 580px) 94vw, (max-width: 900px) 46vw, 400px" width={image.width} height={image.height} loading="lazy" decoding="async" alt="" />}</figure>
+              <div class="ember-card-copy">
+                <div class="ember-label">{label}</div>
+                <h3 lang={language} dir={directionForLanguage(language)}>{article.data.title}</h3>
+                <div class="ember-byline"><time datetime={article.data.publishedAt.toISOString()}>{formatArticleDate(article.data.publishedAt)}</time><span>{articleReadingMinutes(article)} min read</span></div>
+              </div>
+            </a>
+          </article>
+        );
+      })}
+    </div>
+    <p class="sr-only" data-ember-count aria-live="polite"></p>
+  </section>}
+
+  {topicSet.size > 0 && <section class="ember-topics" aria-labelledby="ember-topics-title">
+    <div><p class="ember-label">BROWSE BY SUBJECT</p><h2 id="ember-topics-title">Topics</h2></div>
+    <div class="ember-topic-links">
+      {categories.map((category) => <a href={`/topics/${category.slug}`}>{category.label} <span>{category.count}</span></a>)}
+    </div>
+  </section>}
+
+  <aside class="ember-rss">
+    <div><span class="ember-label">FOLLOW ASHFOG</span><h2>The next story, in your reader.</h2></div>
+    <a class="ember-archive-link" href="/rss.xml">RSS feed</a>
+  </aside>
+</div>
+
+<script>
+  const filterBar = document.querySelector<HTMLElement>("[data-ember-filters]");
+  const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-ember-card]"));
+  const count = document.querySelector<HTMLElement>("[data-ember-count]");
+  if (filterBar && cards.length) {
+    filterBar.hidden = false;
+    const buttons = filterBar.querySelectorAll<HTMLButtonElement>("[data-ember-filter]");
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      const filter = button.dataset.emberFilter;
+      buttons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+      cards.forEach((card) => { card.hidden = filter !== "all" && card.dataset.emberCard !== filter; });
+      if (count) count.textContent = `${cards.filter((card) => !card.hidden).length} articles shown`;
+    }));
+  }
+</script>

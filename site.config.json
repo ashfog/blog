@@ -24,11 +24,11 @@
     "favicon": "/favicon.svg"
   },
   "theme": {
-    "id": "ashfog-gallery",
-    "defaultColorMode": "light",
+    "id": "ashfog-ember",
+    "defaultColorMode": "dark",
     "allowColorModeToggle": true,
-    "accentColor": "#9c4e30",
-    "accentColorDark": "#e4a387"
+    "accentColor": "#a43d24",
+    "accentColorDark": "#ffa070"
   },
   "navigation": [
     { "label": "Home", "href": "/" },

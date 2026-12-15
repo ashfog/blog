@@ -28,7 +28,9 @@ export async function getStaticPaths() {
 
 interface Props { article: ArticleEntry; }
 const { article } = Astro.props;
-const { Content } = await render(article);
+const { Content, headings } = await render(article);
+const emberReading = siteConfig.theme.id === "ashfog-ember";
+const chapterHeadings = headings.filter((item) => item.depth === 2);
 const slug = getArticleSlug(article);
 const image = getArticleHeroImage(article);
 const category = categoryLabels[article.data.category] ?? article.data.category;
@@ -79,7 +81,19 @@ const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOStr
       </figure>
     )}
 
-    <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>
+    {emberReading ? (
+      <div class="ember-reading-grid">
+        {chapterHeadings.length > 1 && <aside class="ember-reading-rail">
+          <details open>
+            <summary>In this article</summary>
+            <nav aria-label="Article sections" lang={articleLanguage} dir={articleDirection}>
+              {chapterHeadings.map((item) => <a href={`#${item.slug}`}>{item.text}</a>)}
+            </nav>
+          </details>
+        </aside>}
+        <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>
+      </div>
+    ) : <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>}
 
     {article.data.sources.length > 0 && (
       <aside class="sources" aria-label="Sources" lang={siteConfig.site.language} dir={siteDirection}>

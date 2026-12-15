@@ -2,6 +2,7 @@
 @import "../themes/ashfog-humanist/theme.css";
 @import "../themes/ashfog-horizon/theme.css";
 @import "../themes/ashfog-gallery/theme.css";
+@import "../themes/ashfog-ember/theme.css";
 
 * {
   box-sizing: border-box;
