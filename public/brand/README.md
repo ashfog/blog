@@ -1,6 +1,17 @@
 # ASHFOG visual marks
 
-## Playroom (current)
+## Fog Peak (current)
+
+The mark turns the A in ASHFOG into a peak with a band of fog cut through it.
+Use the unboxed, single-color silhouette with the existing ASHFOG wordmark.
+
+- `fog-peak-mark.svg`: ink-purple silhouette for a light surface.
+- `fog-peak-mark-dark.svg`: warm-ivory silhouette for a dark surface.
+- `fog-peak-favicon.svg`: the same shape, adapting to light and dark browser chrome.
+
+The active mark paths are set in `site.config.json`.
+
+## Playroom spark (retained)
 
 The Playroom symbol is a lime spark over two lavender bands of fog. It is
 drawn with a single silhouette and broad shapes so it works in both the
@@ -13,8 +24,7 @@ masthead and a small browser tab.
   only; the header and footer supply the actual wordmark text.
 
 Use the SVGs at their native square ratio. There are no gradients, fonts,
-external resources, or animation in the marks. The active paths are in
-`site.config.json`.
+external resources, or animation in the marks.
 
 ## Original five-stripe identity (retained)
 
