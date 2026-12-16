@@ -1,8 +1,11 @@
 ---
+import PlayroomHome from "../../themes/ashfog-playroom/PlayroomHome.astro";
+import { siteConfig } from "../../config/site";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getArticleHeroImage, getPageImage } from "../../lib/images";
 import { articleReadingMinutes, formatArticleDate, getArticles, getArticleSlug } from "../../lib/articles";
 
+const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const articles = (await getArticles(true)).filter((article) => Boolean(article.data.translationOf));
 const topics: Record<string, string> = {
   models: "模型", agents: "智能体", "open-source": "开源", "developer-tools": "开发工具",
@@ -13,11 +16,11 @@ const categories = [...new Set(articles.map((article) => article.data.category))
 const [lead] = articles;
 const cover = lead ? getArticleHeroImage(lead) : undefined;
 ---
-<BaseLayout title="ASHFOG 中文 · 独立技术刊物"
-  description="ASHFOG 中文版。独立报道值得关注的技术、开源项目、智能体工作流，以及它们如何改变我们的工作。"
+<BaseLayout title={isPlayroom ? "ASHFOG 雾里游乐场" : "ASHFOG 中文 · 独立技术刊物"}
+  description={isPlayroom ? "ASHFOG 雾里游乐场。写日常、分享好玩的发现，也留几个小玩具给路过的人。" : "ASHFOG 中文版。独立报道值得关注的技术、开源项目、智能体工作流，以及它们如何改变我们的工作。"}
   language="zh-CN" pageType="CollectionPage" image={cover?.largeSrc ?? getPageImage("home")?.largeSrc}
   languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}>
-  <div class="page-shell ember-home zh-home">
+  {isPlayroom ? <PlayroomHome articles={articles} language="zh-CN" /> : <div class="page-shell ember-home zh-home">
     <section class="ember-intro" aria-labelledby="zh-masthead">
       <div class="ember-issue"><span>ASHFOG 独立技术刊物</span><span>AI / 开源 / 工具</span></div>
       <div class="ember-intro-copy">
@@ -71,7 +74,7 @@ const cover = lead ? getArticleHeroImage(lead) : undefined;
         </div>
       </>}
     </section>
-  </div>
+  </div>}
 </BaseLayout>
 
 <script>

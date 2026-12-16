@@ -2,6 +2,7 @@
 import ArticleCard from "../components/ArticleCard.astro";
 import HumanistArticleCard from "../components/HumanistArticleCard.astro";
 import HorizonHome from "../components/HorizonHome.astro";
+import PlayroomHome from "../themes/ashfog-playroom/PlayroomHome.astro";
 import EmberHome from "../themes/ashfog-ember/EmberHome.astro";
 import GalleryHome from "../themes/ashfog-gallery/GalleryHome.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -23,15 +24,16 @@ const railArticles = articles.slice(0, 8);
 const pageImage = getPageImage("home");
 const isHumanist = siteConfig.theme.id === "ashfog-humanist";
 const isHorizon = siteConfig.theme.id === "ashfog-horizon";
+const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const isEmber = siteConfig.theme.id === "ashfog-ember";
 const isGallery = siteConfig.theme.id === "ashfog-gallery";
 ---
 
 <BaseLayout
-  title={`${siteConfig.site.name} — Independent Articles`}
+  title={isPlayroom ? "ASHFOG Playroom · Stay curious" : `${siteConfig.site.name} — Independent Articles`}
   description={siteConfig.site.description}
   languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}
-  image={isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
+  image={isPlayroom ? "/images/themes/playroom/story-machine-1536.webp" : isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
 >
   <script is:inline>
     try {
@@ -40,7 +42,7 @@ const isGallery = siteConfig.theme.id === "ashfog-gallery";
       }
     } catch {}
   </script>
-  {isEmber ? <EmberHome articles={articles} /> : isGallery ? <GalleryHome articles={articles} /> : isHorizon ? <HorizonHome articles={articles} /> : isHumanist ? (
+  {isPlayroom ? <PlayroomHome articles={articles} language="en" /> : isEmber ? <EmberHome articles={articles} /> : isGallery ? <GalleryHome articles={articles} /> : isHorizon ? <HorizonHome articles={articles} /> : isHumanist ? (
     <>
       <section class="humanist-hero page-shell">
         <div class="humanist-intro">

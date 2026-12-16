@@ -34,7 +34,11 @@ const allEntries = [...storyEntries, ...pageEntries];
 const categoryFallbacks: Record<string, string> = {
   web: "developer-tools",
   media: "community",
-  culture: "community"
+  culture: "community",
+  life: "community",
+  places: "community",
+  food: "community",
+  ideas: "community"
 };
 
 function hash(value: string) {

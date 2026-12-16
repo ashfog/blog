@@ -3,9 +3,9 @@
   "site": {
     "name": "ASHFOG",
     "shortName": "ASHFOG",
-    "headerLabel": "FIELD NOTES",
-    "tagline": "Not everything worth seeing is visible.",
-    "description": "Independent, source-linked articles about technology, projects, websites, media, culture, and useful ideas.",
+    "headerLabel": "PLAYROOM",
+    "tagline": "Stay curious. Wander a little.",
+    "description": "An everyday web zine for small discoveries, ordinary adventures, unruly ideas, and things worth sharing.",
     "url": "https://ashfog.com",
     "language": "en",
     "locale": "en-US",
@@ -24,17 +24,33 @@
     "favicon": "/favicon.svg"
   },
   "theme": {
-    "id": "ashfog-ember",
+    "id": "ashfog-playroom",
     "defaultColorMode": "dark",
     "allowColorModeToggle": true,
-    "accentColor": "#a43d24",
-    "accentColorDark": "#ffa070"
+    "accentColor": "#5c2b97",
+    "accentColorDark": "#dbfa65"
   },
   "navigation": [
-    { "label": "Home", "href": "/" },
-    { "label": "Articles", "href": "/articles" },
-    { "label": "Topics", "href": "/topics" },
-    { "label": "About", "href": "/about" }
+    {
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "Stories",
+      "href": "/articles"
+    },
+    {
+      "label": "Topics",
+      "href": "/topics"
+    },
+    {
+      "label": "Play",
+      "href": "/#pocket-cabinet"
+    },
+    {
+      "label": "About",
+      "href": "/about"
+    }
   ],
   "social": {
     "github": "https://github.com/ashfog/blog",

@@ -3,6 +3,8 @@
 @import "../themes/ashfog-horizon/theme.css";
 @import "../themes/ashfog-gallery/theme.css";
 @import "../themes/ashfog-ember/theme.css";
+@import "../themes/ashfog-playroom/theme.css";
+@import "../themes/ashfog-playroom/supporting.css";
 
 * {
   box-sizing: border-box;

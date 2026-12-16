@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+<BaseLayout title="关于雾里游乐场" description="这里随手收留日常观察、零碎想法、古怪发现和偶尔一头扎进去的技术话题。" language="zh-CN" pageType="AboutPage"
+  languageOptions={[{ language: "en", path: "/about" }, { language: "zh-CN", path: "/zh/about" }]}>
+  <section class="playroom-about page-shell">
+    <div class="playroom-about-stage">
+      <p class="playroom-ticket">ASHFOG PLAYROOM</p>
+      <h1>给那些放不下的事，<br /><em>留一个角落。</em></h1>
+      <p>有些事值得写一整篇，有些只要三句话。这里都放得下。</p>
+      <span class="playroom-about-sticker" aria-hidden="true">✳</span>
+    </div>
+    <div class="playroom-about-drawers">
+      <article><h2>这里装了什么？</h2><p>日常观察、突发奇想、顺手收藏的链接、小实验，还有偶尔一头扎进去的技术话题。这里不设固定题材。</p></article>
+      <article><h2>从哪里开始逛？</h2><p>挑一篇文章，沿着话题走，也可以先玩玩首页的小挂件。没有规定路线。</p></article>
+      <article><h2>挑个顺手的语言</h2><p>新文章会有简体中文和英文两版。文章有另一种语言时，可以直接在原文旁切换。</p></article>
+    </div>
+    <nav class="playroom-about-links" aria-label="继续逛 AshFog"><a href="/zh/#latest">找篇中文文章</a><a href="/about" lang="en">About in English</a><a href="/zh/rss.xml">中文 RSS</a></nav>
+  </section>
+</BaseLayout>

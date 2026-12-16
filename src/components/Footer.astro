@@ -3,6 +3,7 @@ import SiteMark from "./SiteMark.astro";
 import { directionForLanguage, siteConfig } from "../config/site";
 
 interface Props { language?: "en" | "zh-CN"; }
+const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const isZh = Astro.props.language === "zh-CN";
 const socialLinks = [
   { label: "GitHub", href: siteConfig.social.github },
@@ -15,7 +16,7 @@ const socialLinks = [
   <div class="page-shell footer-grid">
     <div class="footer-brand">
       <a href={isZh ? "/zh" : "/"}><SiteMark compact /> <strong>{siteConfig.site.shortName}</strong></a>
-      <p>{isZh ? "多看一眼。独立报道值得关注的技术、项目和想法。" : siteConfig.site.tagline}<br />{!isZh && siteConfig.site.description}</p>
+      <p>{isZh ? (isPlayroom ? "雾里游乐场。日常文章和一些不按常理出牌的小玩意。" : "多看一眼。独立报道值得关注的技术、项目和想法。") : siteConfig.site.tagline}<br />{!isZh && siteConfig.site.description}</p>
     </div>
 
     <div>
@@ -28,7 +29,7 @@ const socialLinks = [
     <div>
       <span>{isZh ? "关注" : "Follow"}</span>
       <a href={isZh ? "/zh/rss.xml" : "/rss.xml"}>{isZh ? "中文 RSS" : "RSS Feed"}</a>
-      <a href="/about">{isZh ? "关于" : "About"} {siteConfig.site.shortName}</a>
+      <a href={isZh && isPlayroom ? "/zh/about" : "/about"}>{isZh ? "关于" : "About"} {siteConfig.site.shortName}</a>
       {socialLinks.map((link) => <a href={link.href}>{link.label}</a>)}
     </div>
   </div>
@@ -43,7 +44,7 @@ const socialLinks = [
         >{siteConfig.publisher.email}</a>
       )}
     </div>
-    <span>{isZh ? "独立写作，附原始资料。" : siteConfig.theme.id === "ashfog-gallery" ? "Made for the curious" : siteConfig.site.description}</span>
+    <span>{isZh ? (isPlayroom ? "欢迎闲逛。" : "独立写作，附原始资料。") : siteConfig.theme.id === "ashfog-gallery" ? "Made for the curious" : siteConfig.site.description}</span>
     {siteConfig.theme.id === "ashfog-gallery" && (
       <a class="gallery-footer-rss" href="/rss.xml">RSS Feed ↗</a>
     )}

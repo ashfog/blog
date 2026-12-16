@@ -4,17 +4,34 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { getPageImage } from "../lib/images";
 import { siteConfig } from "../config/site";
 const pageImage = getPageImage("about");
+const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const isHorizon = siteConfig.theme.id === "ashfog-horizon";
 ---
 
 <BaseLayout
   title={`About ${siteConfig.site.name}`}
-  description={siteConfig.site.description}
+  description={isPlayroom ? "What belongs in the ASHFOG Playroom, a personal site for everyday stories and odd little discoveries." : siteConfig.site.description}
   image={isHorizon ? "/images/themes/horizon/reading-window-1024.webp" : pageImage?.largeSrc}
   pageType="AboutPage"
+  languageOptions={isPlayroom ? [{ language: "en", path: "/about" }, { language: "zh-CN", path: "/zh/about" }] : []}
   breadcrumbs={[{ name: siteConfig.site.name, path: "/" }, { name: "About", path: "/about" }]}
 >
-  <section class="about page-shell">
+  {isPlayroom ? (
+    <section class="playroom-about page-shell">
+      <div class="playroom-about-stage">
+        <p class="playroom-ticket">ASHFOG PLAYROOM</p>
+        <h1>A place for<br /><em>whatever sticks.</em></h1>
+        <p>Some things need an essay. Some just need three sentences and a place to live. This room is for both.</p>
+        <span class="playroom-about-sticker" aria-hidden="true">✳</span>
+      </div>
+      <div class="playroom-about-drawers">
+        <article><h2>What's in here?</h2><p>Everyday observations, stray ideas, good links, small experiments, and the occasional technical rabbit hole. Start anywhere; there’s no fixed subject.</p></article>
+        <article><h2>How to wander</h2><p>Pick a story, follow a topic, or take a detour through the little toys on the homepage. There’s no right order.</p></article>
+        <article><h2>Two ways to read</h2><p>New stories are published in English and Simplified Chinese. Use the language switch when a companion edition exists.</p></article>
+      </div>
+      <nav class="playroom-about-links" aria-label="Explore AshFog"><a href="/articles">Browse the archive</a><a href="/zh/about" lang="zh-CN">中文介绍</a><a href="/rss.xml">RSS</a></nav>
+    </section>
+  ) : <section class="about page-shell">
     <header>
       <span class="eyebrow">About {siteConfig.site.shortName}</span>
       {isHorizon ? <h1>A wider world<br /><em>starts with curiosity</em></h1> : <h1>Less feed<br /><em>more understanding</em></h1>}
@@ -41,7 +58,7 @@ const isHorizon = siteConfig.theme.id === "ashfog-horizon";
       <p>{siteConfig.site.tagline}</p>
       <h2>The world moves quickly.<br />Understanding can still be<br /><strong>careful, connected, and clear.</strong></h2>
     </section>
-  </section>
+  </section>}
 </BaseLayout>
 
 <style>

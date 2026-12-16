@@ -175,5 +175,9 @@ export const categoryLabels: Record<string, string> = {
   web: "Web",
   media: "Media",
   culture: "Culture",
-  community: "Community"
+  community: "Community",
+  life: "Everyday",
+  places: "Places",
+  food: "Food",
+  ideas: "Ideas"
 };

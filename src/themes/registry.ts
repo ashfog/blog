@@ -1,3 +1,4 @@
+import ashfogPlayroom from "./ashfog-playroom/theme.json";
 import ashfogEmber from "./ashfog-ember/theme.json";
 import ashfogEditorial from "./ashfog-editorial/theme.json";
 import ashfogGallery from "./ashfog-gallery/theme.json";
@@ -5,6 +6,7 @@ import ashfogHumanist from "./ashfog-humanist/theme.json";
 import ashfogHorizon from "./ashfog-horizon/theme.json";
 
 const registry = {
+  [ashfogPlayroom.id]: ashfogPlayroom,
   [ashfogEmber.id]: ashfogEmber,
   [ashfogEditorial.id]: ashfogEditorial,
   [ashfogGallery.id]: ashfogGallery,

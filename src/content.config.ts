@@ -34,7 +34,11 @@ const articles = defineCollection({
       "web",
       "media",
       "culture",
-      "community"
+      "community",
+      "life",
+      "places",
+      "food",
+      "ideas"
     ]),
     tags: z.array(z.string().regex(tagPattern)).min(1).max(10).refine(
       (tags) => new Set(tags).size === tags.length,

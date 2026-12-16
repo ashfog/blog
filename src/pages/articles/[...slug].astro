@@ -47,7 +47,7 @@ export async function getStaticPaths() {
 interface Props { article: ArticleEntry; counterpart?: ArticleEntry; }
 const { article, counterpart } = Astro.props;
 const { Content, headings } = await render(article);
-const emberReading = siteConfig.theme.id === "ashfog-ember";
+const emberReading = ["ashfog-ember", "ashfog-playroom"].includes(siteConfig.theme.id);
 const chapterHeadings = headings.filter((item) => item.depth === 2);
 const slug = getArticleSlug(article);
 const image = getArticleHeroImage(article);
@@ -65,7 +65,7 @@ const languageOptions = counterpartPath ? [
 const categoryZh: Record<string, string> = {
   models: "模型", agents: "智能体", "open-source": "开源", "developer-tools": "开发工具",
   infrastructure: "基础设施", research: "研究", hardware: "硬件", security: "安全",
-  policy: "政策", web: "网络", media: "媒体", culture: "文化", community: "社区"
+  policy: "政策", web: "网络", media: "媒体", culture: "文化", community: "社区", life: "日常", places: "地方", food: "吃喝", ideas: "想法"
 };
 const categoryDisplay = isZh ? categoryZh[article.data.category] ?? category : category;
 const publishedAt = article.data.publishedAt.toISOString();

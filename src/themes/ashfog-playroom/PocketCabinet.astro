@@ -1,0 +1,93 @@
+---
+interface Props { language?: "en" | "zh-CN"; randomEntries?: {title:string;href:string}[] }
+const {language="en",randomEntries=[]}=Astro.props;
+const zh=language==="zh-CN";
+const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.test(x.href));
+---
+<section class="pocket" id="pocket-cabinet" data-pocket data-zh={String(zh)} aria-labelledby="pocket-title">
+ <header><span class="play-eyebrow">{zh?"不是摆设，可以玩":"THREE THINGS TO FIDDLE WITH"}</span><h2 id="pocket-title">{zh?"口袋玩具柜":"Pocket cabinet"}</h2></header>
+ <div class="cabinet">
+  <article class="cab-card random">
+   <div class="cab-top"><span class="cab-badge" aria-hidden="true">↺</span><span>{zh?"碰碰运气":"LUCK OF THE DRAW"}</span></div>
+   <h3>{zh?"随机传送门":"Story roulette"}</h3><p>{zh?"翻到哪篇算哪篇。不喜欢？再摇一次。":"Get a random story. Not your mood? Roll again."}</p>
+   <button class="cab-action" type="button" data-spin disabled={!entries.length}>{zh?"抽一篇":"Surprise me"}</button>
+   <div class="result" data-pick aria-live="polite">{!entries.length && (zh?"书架还空着。":"The shelf is empty for now.")}</div>
+   <ul hidden>{entries.map(e=><li><a data-pick-option href={e.href}>{e.title}</a></li>)}</ul>
+  </article>
+  <article class="cab-card spark">
+   <div class="cab-top"><span class="cab-badge" aria-hidden="true">✣</span><span>{zh?"无计时小游戏":"SLOW MODE MINI GAME"}</span></div>
+   <h3>{zh?"捕捉萤火":"Catch the firefly"}</h3><p>{zh?"点亮着的格子。它每次都会换个地方。":"Tap the glowing tile. The firefly hops each time."}</p>
+   <div class="spark-board" aria-label={zh?"萤火虫棋盘":"Firefly board"}>
+     {Array.from({length:6},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit={i===0?"true":"false"} aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}><span aria-hidden="true">✦</span></button>)}
+   </div>
+   <div class="spark-footer"><div class="result" role="status" data-score></div><button class="quiet" type="button" data-reset>{zh?"重置":"Reset"}</button></div>
+  </article>
+  <article class="cab-card notes">
+   <div class="cab-top"><span class="cab-badge" aria-hidden="true">✎</span><span>{zh?"只有你能看到":"FOR YOUR EYES ONLY"}</span></div>
+   <h3>{zh?"口袋便笺":"Pocket note"}</h3><p>{zh?"随手记一句。只留在这个浏览器，不上传。":"Jot down a stray thought. It stays in this browser."}</p>
+   <label><span class="sr">{zh?"我的便笺":"My pocket note"}</span><textarea data-note maxlength="360" rows="2" placeholder={zh?"刚刚想到……":"I just thought of…"}></textarea></label>
+   <div class="result" role="status" data-save></div>
+  </article>
+ </div>
+</section>
+<script>
+for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
+  const zh=root.dataset.zh==="true";
+  const get=(k:string)=>{try{return localStorage.getItem("ashfog-pocket-"+k)||""}catch{return ""}};
+  const put=(k:string,v:string)=>{try{localStorage.setItem("ashfog-pocket-"+k,v); return true}catch{return false}};
+  const list=[...root.querySelectorAll<HTMLAnchorElement>("[data-pick-option]")];
+  const result=root.querySelector<HTMLElement>("[data-pick]");
+  let previous=-1;
+  root.querySelector("[data-spin]")?.addEventListener("click",()=>{
+    if(!list.length||!result)return;
+    const choices=list.map((_,i)=>i).filter(i=>list.length===1||i!==previous);
+    previous=choices[Math.floor(Math.random()*choices.length)];
+    const link=document.createElement("a");link.href=list[previous].href;link.textContent=list[previous].textContent;
+    result.replaceChildren(link);
+  });
+  const cells=[...root.querySelectorAll<HTMLButtonElement>("[data-cell]")];
+  const score=root.querySelector<HTMLElement>("[data-score]");
+  let total=Math.max(0,Math.min(9999,Number.parseInt(get("firefly"),10)||0));
+  let target=0;
+  const draw=()=>{
+    cells.forEach((c,i)=>{
+      c.dataset.lit=String(i===target);
+      c.setAttribute("aria-label",zh?(i===target?`捕捉萤火，格子 ${i+1}`:`空格 ${i+1}`):(i===target?`Catch firefly, tile ${i+1}`:`Empty tile ${i+1}`));
+    });
+    if(score)score.textContent=zh?`已捕捉 ${total} 只`:`${total} caught`;
+  };
+  draw();
+  cells.forEach((c,i)=>c.addEventListener("click",()=>{
+    if(i!==target){if(score)score.textContent=zh?"试试亮着的格子。":"Try the glowing tile.";return;}
+    total=Math.min(9999,total+1); put("firefly",String(total));
+    target=(target+1+Math.floor(Math.random()*(cells.length-1)))%cells.length;
+    draw();
+  }));
+  root.querySelector("[data-reset]")?.addEventListener("click",()=>{total=0;target=0;put("firefly","0");draw()});
+  const note=root.querySelector<HTMLTextAreaElement>("[data-note]");
+  const save=root.querySelector<HTMLElement>("[data-save]");
+  if(note){note.value=get("note");let timer:number|undefined;note.addEventListener("input",()=>{
+    const ok=put("note",note.value);window.clearTimeout(timer);
+    timer=window.setTimeout(()=>{if(save)save.textContent=ok?(zh?"已保存到此浏览器":"Saved in this browser"):(zh?"浏览器未允许保存":"Browser storage unavailable")},250);
+  })}
+}
+</script>
+<style>
+.pocket{margin-block:clamp(3rem,8vw,7rem);scroll-margin-top:115px}
+header{margin-bottom:24px}.pocket h2{margin:5px 0 0;font:800 clamp(2.2rem,5vw,4.4rem)/1 var(--font-sans);letter-spacing:-.055em}
+.cabinet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cab-card{--tile:#dbfa65;display:flex;flex-direction:column;min-height:285px;min-width:0;padding:clamp(17px,2.2vw,30px);border:1px solid var(--line-strong);border-radius:19px;background:color-mix(in srgb,var(--tile) 9%,var(--surface));box-shadow:4px 5px 0 var(--line)}
+.spark{--tile:#c6aefd}.notes{--tile:#ffaa85}
+.cab-top{display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--muted);font:650 .72rem/1.3 ui-monospace,monospace;letter-spacing:.045em}
+.cab-badge{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:var(--tile);color:#151124;font-size:26px;line-height:1}
+h3{font-size:1.35rem;line-height:1.1;margin:18px 0 7px;letter-spacing:-.025em}
+p{margin:0 0 17px;color:var(--muted);line-height:1.45}
+button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;padding:6px 18px;border:0;border-radius:50px;background:var(--tile);color:#151124;font-weight:800}.cab-action:disabled{cursor:default;opacity:.55}.cab-action:not(:disabled):hover{filter:brightness(1.12)}
+.result{padding-top:7px;min-height:30px;font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}.result :global(a){color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.22em}
+textarea{display:block;width:100%;min-height:60px;resize:vertical;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.spark-board{display:grid;grid-template-columns:repeat(6,minmax(32px,1fr));gap:4px}.spark-cell{min-height:42px;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--muted)}.spark-cell span{visibility:hidden}.spark-cell[data-lit=true]{background:var(--tile);color:#1b1429;box-shadow:0 0 12px #b399fc78}.spark-cell[data-lit=true] span{visibility:visible}.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.quiet{min-height:42px;padding:0 5px;border:0;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:870px){.spark-board{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:690px){.cabinet{grid-template-columns:1fr}.cab-card{min-height:0}.spark-board{grid-template-columns:repeat(6,1fr)}}
+</style>

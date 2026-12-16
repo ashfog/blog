@@ -1,0 +1,82 @@
+/* Archive and reading pages share the playful palette without distracting from the copy. */
+:root[data-site-theme="ashfog-playroom"] {
+  --play-violet: #b399fc;
+  --play-coral: #ff986d;
+  --play-lime: #dbfa65;
+  --play-card: #221a32;
+}
+:root[data-site-theme="ashfog-playroom"][data-theme="light"] {
+  --play-card: #f3e9ff;
+  --play-violet: #594097;
+  --play-coral: #983e26;
+  --play-lime: #475510;
+}
+:root[data-site-theme="ashfog-playroom"] :is(.playroom-about, .humanist-articles, .articles, .topics, .topic, .search-page) {
+  padding-block: clamp(28px, 6vw, 82px) clamp(48px, 9vw, 114px);
+}
+:root[data-site-theme="ashfog-playroom"] .playroom-about-stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  border: 1px solid var(--line-strong); border-radius: 26px;
+  background: radial-gradient(ellipse at 90% 85%, color-mix(in srgb,var(--play-violet) 25%, transparent), transparent 58%), var(--play-card);
+  padding: clamp(24px,6vw,84px); min-height: 380px;
+}
+:root[data-site-theme="ashfog-playroom"] .playroom-ticket {
+  display: inline-block; margin: 0 0 26px; padding: 6px 10px; border: 1px dashed currentColor;
+  color: var(--play-lime); border-radius: 6px; font: 700 .75rem/1.5 ui-monospace, monospace; letter-spacing: .1em;
+}
+:root[data-site-theme="ashfog-playroom"] .playroom-about h1 {
+  position: relative; z-index: 1; margin: 0; max-width: 990px;
+  font: 800 clamp(2.55rem, 7.4vw, 7rem)/.98 var(--font-sans); letter-spacing: -.075em; text-wrap: balance;
+}
+:root[data-site-theme="ashfog-playroom"] .playroom-about h1 em {
+  color: var(--play-violet); font-family: var(--font-serif); font-weight: 500;
+}
+:root[data-site-theme="ashfog-playroom"] :lang(zh-CN) .playroom-about h1 { line-height: 1.17; letter-spacing: -.035em; }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-stage > p:last-of-type { position: relative; z-index: 1; max-width: 42ch; margin-block: 25px 0; color: var(--muted); font-size: 1.07rem; }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-sticker {
+  position: absolute; z-index: -1; inset: auto clamp(16px, 8vw, 100px) -15%;
+  text-align: right; color: color-mix(in srgb, var(--play-coral) 47%, transparent);
+  font-size: clamp(10rem, 27vw, 26rem); font-weight: 800; transform: rotate(-15deg); line-height: 1;
+}
+:root[data-site-theme="ashfog-playroom"] .playroom-about-drawers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-drawers article { padding: clamp(18px, 3vw, 34px); border-radius: 18px; border: 1px solid var(--line-strong); background: var(--surface); }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-drawers h2 { margin: 0 0 9px; font-size: 1.28rem; color: var(--play-violet); }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-drawers article:nth-child(2) h2 { color: var(--play-lime); }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-drawers article:nth-child(3) h2 { color: var(--play-coral); }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-drawers p { margin: 0; color: var(--muted); }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-links a { display:inline-flex; align-items:center; min-height:44px; padding: 8px 14px; border:1px solid var(--line-strong); border-radius:999px; }
+:root[data-site-theme="ashfog-playroom"] .playroom-about-links a:hover { border-color: var(--play-lime); color: var(--play-lime); }
+
+:root[data-site-theme="ashfog-playroom"] :is(.topics, .topic, .search-page, .articles) header,
+:root[data-site-theme="ashfog-playroom"] .humanist-page-header { min-height: 0; gap: clamp(16px, 4vw, 52px); padding: clamp(22px,4vw,48px); border: 1px solid var(--line-strong); border-radius: 24px; background: var(--play-card); margin-bottom: 24px; }
+:root[data-site-theme="ashfog-playroom"] :is(.topics, .topic, .search-page, .articles, .humanist-articles) h1 { font-family: var(--font-sans); font-size: clamp(2.45rem, 7vw, 6.4rem); font-weight: 780; letter-spacing: -.07em; line-height: .99; overflow-wrap: anywhere; }
+:root[data-site-theme="ashfog-playroom"] :is(.topics, .articles) h1 em { color: var(--play-violet); }
+:root[data-site-theme="ashfog-playroom"] .topic-grid { gap: 12px; border: 0; }
+:root[data-site-theme="ashfog-playroom"] .topic-grid a { min-height: 150px; border: 1px solid var(--line-strong); border-radius: 16px; padding: 18px; }
+:root[data-site-theme="ashfog-playroom"] .topic-grid a:hover { border-color: var(--play-violet); }
+:root[data-site-theme="ashfog-playroom"] .topic-grid a h2 { margin: 14px 0 4px; overflow-wrap: anywhere; }
+:root[data-site-theme="ashfog-playroom"] .topic-grid a i { color: var(--play-violet); }
+:root[data-site-theme="ashfog-playroom"] .humanist-card { border:1px solid var(--line-strong); border-radius: 16px; background: var(--surface); overflow: hidden; }
+:root[data-site-theme="ashfog-playroom"] .humanist-card:hover { border-color: var(--play-violet); }
+:root[data-site-theme="ashfog-playroom"] .humanist-card .card-copy { padding: 18px; }
+:root[data-site-theme="ashfog-playroom"] .humanist-card :is(h2,p) { overflow-wrap: anywhere; }
+:root[data-site-theme="ashfog-playroom"] .filter-group button { min-height:44px; }
+:root[data-site-theme="ashfog-playroom"] .filter-group button.active { color: var(--play-lime); }
+:root[data-site-theme="ashfog-playroom"] .search-box { border-radius: 18px; border-color: var(--line-strong); }
+:root[data-site-theme="ashfog-playroom"] .search-box :is(input,button) { font: inherit; }
+:root[data-site-theme="ashfog-playroom"] .article-header { margin-inline: auto; max-width: 950px; padding-bottom: clamp(24px, 5vw, 60px); }
+:root[data-site-theme="ashfog-playroom"] .article-header h1 { font: 800 clamp(2.45rem, 6.4vw, 5.6rem)/1.02 var(--font-sans); letter-spacing: -.065em; overflow-wrap: anywhere; }
+:root[data-site-theme="ashfog-playroom"] :lang(zh-CN).article-header h1 { line-height: 1.17; letter-spacing: -.03em; }
+:root[data-site-theme="ashfog-playroom"] .article-header > p { max-width: 66ch; }
+:root[data-site-theme="ashfog-playroom"] .article-cover { margin-inline: auto; width: min(950px, 100%); max-height: 560px; border-radius: 18px; }
+:root[data-site-theme="ashfog-playroom"] .article-prose { --article-copy-width: 68ch; width: min(100%, 68ch); max-width: 100%; line-height: 1.8; font-size: clamp(1.0625rem, 1.55vw, 1.1875rem); }
+:root[data-site-theme="ashfog-playroom"] .article-prose :is(h2,h3) { scroll-margin-top: 115px; }
+:root[data-site-theme="ashfog-playroom"] :is(.sources, .article-footer) { max-width: 950px; margin-inline: auto; }
+:root[data-site-theme="ashfog-playroom"] .article-language-link { border-color: var(--play-violet); color: var(--play-violet); }
+:root[data-site-theme="ashfog-playroom"] :is(.playroom-about, .humanist-articles, .topics, .search-page, .article) :focus-visible { outline: 2px solid var(--play-lime); outline-offset: 4px; }
+@media (max-width: 680px) {
+  :root[data-site-theme="ashfog-playroom"] .playroom-about-stage { min-height: 0; }
+  :root[data-site-theme="ashfog-playroom"] .playroom-about-drawers { grid-template-columns:1fr; }
+  :root[data-site-theme="ashfog-playroom"] .topic-grid a { min-height: 120px; }
+}

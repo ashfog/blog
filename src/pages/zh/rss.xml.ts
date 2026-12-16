@@ -5,7 +5,7 @@ export async function GET(context: { site: URL }) {
   const articles = (await getArticles(true)).filter((article) => article.data.translationOf);
   return rss({
     title: "ASHFOG 中文",
-    description: "独立报道值得关注的技术、开源项目与智能体工作流。",
+    description: "日常、好玩的发现，以及那些值得写下来的事。",
     site: context.site,
     items: articles.map((article) => ({
       title: article.data.title,

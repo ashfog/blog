@@ -77,7 +77,7 @@ Frontmatter rules:
 - `publishedAt` must be a valid date-time. Add optional `updatedAt` only when revising an existing article.
 - The storage `YYYY/MM` must equal the UTC year and month of `publishedAt`; `updatedAt` must not be earlier than `publishedAt`.
 - Add `language: zh-CN` (using the resolved language tag) after `publishedAt` when the user explicitly requests an article language that differs from `site.language`. Use a valid BCP 47-style language tag such as `zh-CN`, `ja`, or `fr`. Omit it when the article uses the site default.
-- `category` must be exactly one of: `models`, `agents`, `open-source`, `developer-tools`, `infrastructure`, `research`, `hardware`, `security`, `policy`, `web`, `media`, `culture`, `community`.
+- `category` must be exactly one of: `models`, `agents`, `open-source`, `developer-tools`, `infrastructure`, `research`, `hardware`, `security`, `policy`, `web`, `media`, `culture`, `community`, `life`, `places`, `food`, `ideas`.
 - `tags` must contain 1–10 unique lowercase hyphenated slugs.
 - `featured` is a boolean and should normally be `false`.
 - `sources` is a YAML list of essential `{ title, url }` references with valid absolute URLs. Also link material sources naturally in the Markdown body.
