@@ -19,9 +19,9 @@
     "showEmail": true
   },
   "branding": {
-    "mark": "/brand/ashfog-mark.svg",
-    "markDark": "/brand/ashfog-mark-inverse.svg",
-    "favicon": "/favicon.svg"
+    "mark": "/brand/playroom-mark.svg",
+    "markDark": "/brand/playroom-mark-dark.svg",
+    "favicon": "/brand/playroom-favicon.svg"
   },
   "theme": {
     "id": "ashfog-playroom",

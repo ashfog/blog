@@ -1,9 +1,27 @@
-# ASHFOG Logo
+# ASHFOG visual marks
+
+## Playroom (current)
+
+The Playroom symbol is a lime spark over two lavender bands of fog. It is
+drawn with a single silhouette and broad shapes so it works in both the
+masthead and a small browser tab.
+
+- `playroom-mark.svg`: wordmark companion on a light surface.
+- `playroom-mark-dark.svg`: outlined companion on a dark surface.
+- `playroom-favicon.svg`: the standalone browser icon. Use this at 16–32 px.
+- The site's text wordmark remains ASHFOG. The files above contain the symbol
+  only; the header and footer supply the actual wordmark text.
+
+Use the SVGs at their native square ratio. There are no gradients, fonts,
+external resources, or animation in the marks. The active paths are in
+`site.config.json`.
+
+## Original five-stripe identity (retained)
 
 The ASHFOG identity combines a circular signal mark with a custom path-based
 wordmark. The five angled lines represent useful signals emerging through fog.
 
-## Assets
+### Assets
 
 - `ashfog-mark.svg` — standalone mark for light backgrounds
 - `ashfog-mark-inverse.svg` — standalone mark for dark backgrounds
@@ -12,12 +30,12 @@ wordmark. The five angled lines represent useful signals emerging through fog.
 
 All artwork is stored as SVG paths and shapes, with no external font dependency.
 
-## Colors
+### Colors
 
 - Ink: `#171816`
 - Fog: `#F4F3EF`
 
-## Usage
+### Usage
 
 - Keep clear space around the logo equal to half the diameter of the mark.
 - Use the standalone mark at 24 px or larger.
