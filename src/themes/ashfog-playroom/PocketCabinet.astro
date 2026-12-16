@@ -13,12 +13,19 @@ const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.t
    <div class="cab-top"><span class="cab-badge" aria-hidden="true">↺</span><span>{zh?"碰碰运气":"LUCK OF THE DRAW"}</span></div>
    <h3>{zh?"随机传送门":"Story roulette"}</h3><p>{zh?"翻到哪篇算哪篇。不喜欢？再摇一次。":"Get a random story. Not your mood? Roll again."}</p>
    <button class="cab-action" type="button" data-spin disabled={!entries.length}>{zh?"抽一篇":"Surprise me"}</button>
-   <div class="result" data-pick aria-live="polite">{!entries.length && (zh?"书架还空着。":"The shelf is empty for now.")}</div>
+   <div class="result" data-pick aria-live="polite">
+     {entries.length ? (
+       <div class="picked-story" aria-hidden="true">
+         <span class="picked-title"></span>
+         <span class="picked-cover picked-placeholder">{zh?"抽一篇，看看封面":"Draw a story to reveal its cover"}</span>
+       </div>
+     ) : (zh?"书架还空着。":"The shelf is empty for now.")}
+   </div>
    {entries.map(e=>(
      <template data-pick-option>
        <a class="picked-story" href={e.href}>
-         <span>{e.title}</span>
-         {e.cover && <img class="picked-cover" src={e.cover.src} srcset={e.cover.srcset} sizes="(max-width: 690px) 85vw, 30vw" width={e.cover.width} height={e.cover.height} alt="" decoding="async" />}
+         <span class="picked-title" title={e.title}>{e.title}</span>
+         {e.cover ? <img class="picked-cover" src={e.cover.src} srcset={e.cover.srcset} sizes="200px" width={e.cover.width} height={e.cover.height} alt="" decoding="async" /> : <span class="picked-cover picked-placeholder" aria-hidden="true">✦</span>}
        </a>
      </template>
    ))}
@@ -209,8 +216,10 @@ h3{font-size:1.35rem;line-height:1.1;margin:18px 0 7px;letter-spacing:-.025em}
 p{margin:0 0 17px;color:var(--muted);line-height:1.45}
 button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;padding:6px 18px;border:0;border-radius:50px;background:var(--tile);color:#151124;font-weight:800}.cab-action:disabled{cursor:default;opacity:.55}.cab-action:not(:disabled):hover{filter:brightness(1.12)}
 .result{padding-top:7px;min-height:30px;font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}.result :global(a){color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.22em}
-.picked-story{display:grid;gap:10px;justify-items:start;font-weight:700}
-.picked-cover{display:block;width:100%;aspect-ratio:3/2;height:auto;object-fit:cover;border-radius:12px;background:var(--bg);transition:filter .18s ease}
+.picked-story{display:grid;gap:8px;justify-items:start;font-weight:700}
+.picked-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;block-size:2.7em}
+.picked-cover{display:block;inline-size:min(100%,200px);aspect-ratio:3/2;block-size:auto;object-fit:cover;border-radius:12px;background:var(--bg);transition:filter .18s ease}
+.picked-placeholder{display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line);text-align:center;font-size:.8rem;font-weight:500;color:var(--muted)}
 .picked-story:hover .picked-cover{filter:brightness(1.12)}
 .lamp-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;width:min(100%,240px);margin:auto auto 0}
 .lamp-result{text-align:center}.lamp-actions{justify-content:center;margin-bottom:auto}
