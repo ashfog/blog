@@ -16,7 +16,7 @@ const socialLinks = [
 <footer id="site-footer" class="site-footer" lang={isZh ? "zh-CN" : siteConfig.site.language} dir={directionForLanguage(siteConfig.site.language)}>
   <div class="page-shell footer-grid">
     <div class="footer-brand">
-      <a href={isZh ? "/zh" : "/"}><SiteMark compact /> <strong>{brand}</strong></a>
+      <a href={isZh ? "/zh" : "/"}><SiteMark compact /> <strong>{siteConfig.site.shortName}</strong></a>
       <p>{isZh ? (isPlayroom ? "雾里游乐场。日常文章和一些不按常理出牌的小玩意。" : "多看一眼。独立报道值得关注的技术、项目和想法。") : siteConfig.site.tagline}<br />{!isZh && siteConfig.site.description}</p>
     </div>
 
