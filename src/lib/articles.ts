@@ -1,5 +1,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { siteConfig } from "../config/site";
+import { categoryLabels } from "./categories";
+export { categoryLabels } from "./categories";
 
 export type ArticleEntry = CollectionEntry<"articles">;
 
@@ -161,23 +163,3 @@ export function getArticlesByTopic(articles: ArticleEntry[], topic: string) {
     (article) => article.data.category === topic || article.data.tags.includes(topic)
   );
 }
-
-export const categoryLabels: Record<string, string> = {
-  models: "Models",
-  agents: "Agents",
-  "open-source": "Open Source",
-  "developer-tools": "Developer Tools",
-  infrastructure: "Infrastructure",
-  research: "Research",
-  hardware: "Hardware",
-  security: "Security",
-  policy: "Policy",
-  web: "Web",
-  media: "Media",
-  culture: "Culture",
-  community: "Community",
-  life: "Everyday",
-  places: "Places",
-  food: "Food",
-  ideas: "Ideas"
-};

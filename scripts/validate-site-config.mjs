@@ -40,7 +40,7 @@ function optionalWebUrl(value, label) {
   if (url.protocol !== "https:") fail(`${label} must use HTTPS`);
 }
 
-exactKeys(config, ["$schema", "site", "publisher", "branding", "theme", "navigation", "social"], "root");
+exactKeys(config, ["$schema", "site", "publisher", "branding", "theme", "navigation", "social", ...(Object.hasOwn(config, "playroomChinese") ? ["playroomChinese"] : [])], "root");
 if (config.$schema !== "./schemas/site-config.schema.json") fail("$schema must point to ./schemas/site-config.schema.json");
 
 exactKeys(config.site, ["name", "shortName", "headerLabel", "tagline", "description", "url", "language", "locale", "timezone"], "site");
@@ -109,16 +109,29 @@ const [globalStyles, themeRegistry] = await Promise.all([
 if (!globalStyles.includes(`../themes/${config.theme.id}/theme.css`)) fail(`theme ${config.theme.id} is not imported by src/styles/global.css`);
 if (!themeRegistry.includes(`./${config.theme.id}/theme.json`)) fail(`theme ${config.theme.id} is not registered by src/themes/registry.ts`);
 
-if (!Array.isArray(config.navigation) || config.navigation.length < 1 || config.navigation.length > 8) fail("navigation must contain 1 to 8 links");
-const navigationLabels = new Set();
-const navigationTargets = new Set();
-for (const [index, link] of config.navigation.entries()) {
-  exactKeys(link, ["label", "href"], `navigation[${index}]`);
-  text(link.label, `navigation[${index}].label`, 1, 32);
-  if (!/^\/(?!\/)/.test(link.href) || link.href.includes("..")) fail(`navigation[${index}].href must be a safe internal path`);
-  if (navigationLabels.has(link.label) || navigationTargets.has(link.href)) fail("navigation labels and targets must be unique");
-  navigationLabels.add(link.label);
-  navigationTargets.add(link.href);
+function validateNavigation(links, label) {
+  if (!Array.isArray(links) || links.length < 1 || links.length > 8) fail(`${label} must contain 1 to 8 links`);
+  const labels = new Set();
+  const targets = new Set();
+  for (const [index, link] of links.entries()) {
+    const field = `${label}[${index}]`;
+    exactKeys(link, ["label", "href"], field);
+    text(link.label, `${field}.label`, 1, 32);
+    text(link.href, `${field}.href`);
+    if (!/^\/(?!\/)/.test(link.href) || /[\\\s]/u.test(link.href) || link.href.includes("..")) fail(`${field}.href must be a safe internal path`);
+    if (labels.has(link.label) || targets.has(link.href)) fail(`${label} labels and targets must be unique`);
+    labels.add(link.label);
+    targets.add(link.href);
+  }
+}
+validateNavigation(config.navigation, "navigation");
+if (Object.hasOwn(config, "playroomChinese")) {
+  const zh = config.playroomChinese;
+  exactKeys(zh, ["headerLabel", "tagline", "description", "navigation"], "playroomChinese");
+  text(zh.headerLabel, "playroomChinese.headerLabel", 1, 40);
+  text(zh.tagline, "playroomChinese.tagline", 1, 180);
+  text(zh.description, "playroomChinese.description", 1, 240);
+  validateNavigation(zh.navigation, "playroomChinese.navigation");
 }
 
 exactKeys(config.social, ["github", "x", "youtube"], "social");
@@ -149,6 +162,22 @@ for (const relativePath of templateFiles) {
   ]) {
     if (value && contents.includes(value)) fail(`${relativePath} hard-codes the configured ${label}; import site.config.json through src/config/site.ts instead`);
   }
+}
+
+const taxonomy = JSON.parse(await readFile(new URL("editorial/categories.json", root), "utf8"));
+exactKeys(taxonomy, ["version", "categories"], "editorial categories");
+if (!Number.isInteger(taxonomy.version) || !Array.isArray(taxonomy.categories) || !taxonomy.categories.length) fail("editorial categories must have a version and at least one entry");
+const categoryIds = new Set();
+for (const [index, category] of taxonomy.categories.entries()) {
+  const field = `editorial categories[${index}]`;
+  exactKeys(category, ["id", "slug", "label", "labelZh"], field);
+  text(category.id, `${field}.id`);
+  text(category.label, `${field}.label`);
+  text(category.labelZh, `${field}.labelZh`);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category.id) || category.slug !== category.id || categoryIds.has(category.id)) {
+    fail(`${field} must have a unique lowercase id and matching slug`);
+  }
+  categoryIds.add(category.id);
 }
 
 console.log(`Site configuration passed: ${config.site.name}, ${config.site.url}, theme ${config.theme.id}.`);

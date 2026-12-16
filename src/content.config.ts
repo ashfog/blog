@@ -1,6 +1,7 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 import imageLibrary from "../editorial/image-library.json";
+import { categoryIds } from "./lib/categories";
 
 const imageIds = new Set([
   ...imageLibrary.storyImages.map((image) => image.id),
@@ -21,25 +22,7 @@ const articles = defineCollection({
     updatedAt: z.coerce.date().optional(),
     language: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/).optional(),
     translationOf: z.string().regex(tagPattern).optional(),
-    category: z.enum([
-      "models",
-      "agents",
-      "open-source",
-      "developer-tools",
-      "infrastructure",
-      "research",
-      "hardware",
-      "security",
-      "policy",
-      "web",
-      "media",
-      "culture",
-      "community",
-      "life",
-      "places",
-      "food",
-      "ideas"
-    ]),
+    category: z.enum(categoryIds as [string, ...string[]]),
     tags: z.array(z.string().regex(tagPattern)).min(1).max(10).refine(
       (tags) => new Set(tags).size === tags.length,
       { message: "Article tags must be unique lowercase hyphenated slugs" }

@@ -9,7 +9,7 @@
     "url": "https://ashfog.com",
     "language": "en",
     "locale": "en-US",
-    "timezone": "America/New_York"
+    "timezone": "Asia/Shanghai"
   },
   "publisher": {
     "type": "organization",
@@ -52,6 +52,33 @@
       "href": "/about"
     }
   ],
+  "playroomChinese": {
+    "headerLabel": "中文",
+    "tagline": "雾里游乐场。日常文章和一些不按常理出牌的小玩意。",
+    "description": "ASHFOG 雾里游乐场。写日常、分享好玩的发现，也留几个小玩具给路过的人。",
+    "navigation": [
+      {
+        "label": "首页",
+        "href": "/zh"
+      },
+      {
+        "label": "文章",
+        "href": "/zh/articles"
+      },
+      {
+        "label": "专题",
+        "href": "/zh/topics"
+      },
+      {
+        "label": "小玩具",
+        "href": "/zh/#pocket-cabinet"
+      },
+      {
+        "label": "关于",
+        "href": "/zh/about"
+      }
+    ]
+  },
   "social": {
     "github": "https://github.com/ashfog/blog",
     "x": "",

@@ -2,6 +2,7 @@ import rawConfig from "../../site.config.json";
 
 export type PublisherType = "person" | "organization";
 export type ColorMode = "system" | "light" | "dark";
+type NavigationLink = { label: string; href: string };
 
 export interface SiteConfig {
   $schema: string;
@@ -35,7 +36,13 @@ export interface SiteConfig {
     accentColor: string;
     accentColorDark: string;
   };
-  navigation: Array<{ label: string; href: string }>;
+  navigation: NavigationLink[];
+  playroomChinese?: {
+    headerLabel: string;
+    tagline: string;
+    description: string;
+    navigation: NavigationLink[];
+  };
   social: {
     github: string;
     x: string;

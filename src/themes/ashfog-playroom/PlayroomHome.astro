@@ -1,6 +1,7 @@
 ---
-import { articleReadingMinutes, categoryLabels, formatArticleDate, getArticleSlug, type ArticleEntry } from "../../lib/articles";
+import { articleReadingMinutes, formatArticleDate, getArticleSlug, type ArticleEntry } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
+import { articleCategoryLabel } from "../../lib/categories";
 import PocketCabinet from "./PocketCabinet.astro";
 
 interface Props { articles: ArticleEntry[]; language: "en" | "zh-CN" }
@@ -10,11 +11,10 @@ const href = (article: ArticleEntry) => `/articles/${getArticleSlug(article)}`;
 const groups = [
   { id:"life", en:"Everyday", zh:"日常", match:["life","community"] },
   { id:"culture", en:"Culture", zh:"文化", match:["culture","media","food","places"] },
-  { id:"ideas", en:"Ideas", zh:"想法", match:["ideas","science","research","policy"] },
+  { id:"ideas", en:"Ideas", zh:"想法", match:["ideas","research","policy"] },
   { id:"web", en:"Web & tech", zh:"网络与技术", match:["web","agents","models","hardware","developer-tools","infrastructure","security","open-source"] }
 ] as const;
 const groupFor = (c: string) => groups.find(x => (x.match as readonly string[]).includes(c))?.id ?? "ideas";
-const zhLabels: Record<string,string> = { life:"日常", places:"地方", food:"吃喝", ideas:"想法", models:"模型", agents:"智能体", "open-source":"开源", "developer-tools":"开发工具", infrastructure:"基础设施", research:"研究", hardware:"硬件", security:"安全", policy:"政策", web:"网络", media:"媒体", culture:"文化", community:"社区" };
 const shelf = zh ? articles : articles.slice(0,12);
 const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArticleHeroImage(a)}));
 ---
@@ -57,7 +57,7 @@ const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArti
           <a class="play-card-link" href={href(article)}>
             <figure>{cover && <img src={cover.src} srcset={cover.srcset} sizes={index===0 ? "(max-width: 720px) 95vw, 57vw" : "(max-width: 580px) 95vw, 34vw"} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async"/>}</figure>
             <div class="play-card-copy">
-              <span class="play-category">{zh ? (zhLabels[article.data.category] ?? article.data.category) : (categoryLabels[article.data.category] ?? article.data.category)}</span>
+              <span class="play-category">{articleCategoryLabel(article.data.category, zh)}</span>
               <h3>{article.data.title}</h3><p>{article.data.description}</p>
               <div class="play-card-meta"><time datetime={article.data.publishedAt.toISOString()}>{formatArticleDate(article.data.publishedAt,language)}</time><span>{articleReadingMinutes(article)}{zh ? " 分钟" : " min"}</span></div>
             </div>

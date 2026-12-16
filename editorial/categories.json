@@ -1,70 +1,107 @@
 {
-  "version": 2,
+  "version": 3,
   "categories": [
     {
-      "id": "models",
-      "label": "Models",
-      "slug": "models"
+      "id": "life",
+      "slug": "life",
+      "label": "Everyday",
+      "labelZh": "日常"
     },
     {
-      "id": "agents",
-      "label": "Agents",
-      "slug": "agents"
+      "id": "places",
+      "slug": "places",
+      "label": "Places",
+      "labelZh": "地方"
     },
     {
-      "id": "open-source",
-      "label": "Open Source",
-      "slug": "open-source"
-    },
-    {
-      "id": "developer-tools",
-      "label": "Developer Tools",
-      "slug": "developer-tools"
-    },
-    {
-      "id": "infrastructure",
-      "label": "Infrastructure",
-      "slug": "infrastructure"
-    },
-    {
-      "id": "research",
-      "label": "Research",
-      "slug": "research"
-    },
-    {
-      "id": "hardware",
-      "label": "Hardware",
-      "slug": "hardware"
-    },
-    {
-      "id": "security",
-      "label": "Security",
-      "slug": "security"
-    },
-    {
-      "id": "policy",
-      "label": "Policy",
-      "slug": "policy"
-    },
-    {
-      "id": "community",
-      "label": "Community",
-      "slug": "community"
-    },
-    {
-      "id": "web",
-      "label": "Web",
-      "slug": "web"
-    },
-    {
-      "id": "media",
-      "label": "Media",
-      "slug": "media"
+      "id": "food",
+      "slug": "food",
+      "label": "Food",
+      "labelZh": "吃喝"
     },
     {
       "id": "culture",
+      "slug": "culture",
       "label": "Culture",
-      "slug": "culture"
+      "labelZh": "文化"
+    },
+    {
+      "id": "ideas",
+      "slug": "ideas",
+      "label": "Ideas",
+      "labelZh": "想法"
+    },
+    {
+      "id": "web",
+      "slug": "web",
+      "label": "Web",
+      "labelZh": "网络"
+    },
+    {
+      "id": "media",
+      "slug": "media",
+      "label": "Media",
+      "labelZh": "媒体"
+    },
+    {
+      "id": "community",
+      "slug": "community",
+      "label": "Community",
+      "labelZh": "社区"
+    },
+    {
+      "id": "models",
+      "slug": "models",
+      "label": "Models",
+      "labelZh": "模型"
+    },
+    {
+      "id": "agents",
+      "slug": "agents",
+      "label": "Agents",
+      "labelZh": "智能体"
+    },
+    {
+      "id": "open-source",
+      "slug": "open-source",
+      "label": "Open Source",
+      "labelZh": "开源"
+    },
+    {
+      "id": "developer-tools",
+      "slug": "developer-tools",
+      "label": "Developer Tools",
+      "labelZh": "开发工具"
+    },
+    {
+      "id": "infrastructure",
+      "slug": "infrastructure",
+      "label": "Infrastructure",
+      "labelZh": "基础设施"
+    },
+    {
+      "id": "research",
+      "slug": "research",
+      "label": "Research",
+      "labelZh": "研究"
+    },
+    {
+      "id": "hardware",
+      "slug": "hardware",
+      "label": "Hardware",
+      "labelZh": "硬件"
+    },
+    {
+      "id": "security",
+      "slug": "security",
+      "label": "Security",
+      "labelZh": "安全"
+    },
+    {
+      "id": "policy",
+      "slug": "policy",
+      "label": "Policy",
+      "labelZh": "政策"
     }
   ]
 }

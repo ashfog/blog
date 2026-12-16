@@ -152,4 +152,33 @@ assert.ok(articleGraph.some((item) => item["@type"] === "BreadcrumbList"));
 
 assert.match(search, /<meta name="robots" content="noindex,follow"/, "search: expected noindex");
 
+if (siteConfig.theme.id === "ashfog-playroom") {
+  const [zhHome, zhRss] = await Promise.all([
+    read(path.join("zh", "index.html")),
+    read(path.join("zh", "rss.xml"))
+  ]);
+  assert.match(zhRss, /<language>zh-CN<\/language>/);
+  for (const [language, page] of [["en", home], ["zh-CN", zhHome]]) {
+    for (const widget of ["data-spin", "data-firefly", "data-lamps"]) {
+      assert.ok(page.includes(widget), `${language} Playroom: missing ${widget}`);
+    }
+  }
+  for (const route of ["articles", "topics", "about"]) {
+    await read(path.join(route, "index.html"));
+    await read(path.join("zh", route, "index.html"));
+  }
+  const itemLinks = (payload) => [...payload.matchAll(/<item>.*?<link>([^<]+)<\/link>/gsu)].map((match) => match[1]);
+  const englishLinks = itemLinks(rss);
+  const chineseLinks = itemLinks(zhRss);
+  assert.ok(englishLinks.length > 0 && chineseLinks.length > 0, "Playroom: both feeds need articles");
+  for (const link of chineseLinks) {
+    const story = new URL(link);
+    assert.equal(story.origin, siteOrigin, "Chinese feed: same-site link");
+    assert.match(story.pathname, /^\/articles\/[a-z0-9-]+-zh\/?$/u, "Chinese feed: translated article path");
+    const original = story.pathname.replace(/-zh(\/?)$/u, "$1");
+    assert.ok(englishLinks.some((url) => new URL(url).pathname === original), "Chinese feed: English counterpart in RSS");
+  }
+}
+
+
 console.log(`SEO validation passed: ${htmlFiles.length} HTML pages, article schema, RSS, robots, and sitemap.`);

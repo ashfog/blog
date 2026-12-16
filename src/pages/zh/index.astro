@@ -2,22 +2,18 @@
 import PlayroomHome from "../../themes/ashfog-playroom/PlayroomHome.astro";
 import { siteConfig } from "../../config/site";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { articleCategoryLabel } from "../../lib/categories";
 import { getArticleHeroImage, getPageImage } from "../../lib/images";
 import { articleReadingMinutes, formatArticleDate, getArticles, getArticleSlug } from "../../lib/articles";
 
 const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const articles = (await getArticles(true)).filter((article) => Boolean(article.data.translationOf));
-const topics: Record<string, string> = {
-  models: "模型", agents: "智能体", "open-source": "开源", "developer-tools": "开发工具",
-  infrastructure: "基础设施", research: "研究", hardware: "硬件", security: "安全",
-  policy: "政策", web: "网络", media: "媒体", culture: "文化", community: "社区"
-};
 const categories = [...new Set(articles.map((article) => article.data.category))];
 const [lead] = articles;
 const cover = lead ? getArticleHeroImage(lead) : undefined;
 ---
 <BaseLayout title={isPlayroom ? "ASHFOG 雾里游乐场" : "ASHFOG 中文 · 独立技术刊物"}
-  description={isPlayroom ? "ASHFOG 雾里游乐场。写日常、分享好玩的发现，也留几个小玩具给路过的人。" : "ASHFOG 中文版。独立报道值得关注的技术、开源项目、智能体工作流，以及它们如何改变我们的工作。"}
+  description={isPlayroom ? (siteConfig.playroomChinese?.description ?? siteConfig.site.description) : "ASHFOG 中文版。独立报道值得关注的技术、开源项目、智能体工作流，以及它们如何改变我们的工作。"}
   language="zh-CN" pageType="CollectionPage" image={cover?.largeSrc ?? getPageImage("home")?.largeSrc}
   languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}>
   {isPlayroom ? <PlayroomHome articles={articles} language="zh-CN" /> : <div class="page-shell ember-home zh-home">
@@ -33,7 +29,7 @@ const cover = lead ? getArticleHeroImage(lead) : undefined;
         {cover && <img src={cover.src} srcset={cover.srcset} sizes="(max-width: 760px) 94vw, 56vw" width={cover.width} height={cover.height} alt="" loading="eager" decoding="async" fetchpriority="high" />}
       </a>
       <div class="ember-lead-content">
-        <span class="ember-label">最新文章 · {topics[lead.data.category]}</span>
+        <span class="ember-label">最新文章 · {articleCategoryLabel(lead.data.category, true)}</span>
         <h2 id="zh-featured"><a href={`/articles/${getArticleSlug(lead)}`}>{lead.data.title}</a></h2>
         <p>{lead.data.description}</p>
         <div class="ember-byline">
@@ -50,7 +46,7 @@ const cover = lead ? getArticleHeroImage(lead) : undefined;
       {articles.length === 0 ? <p>第一批中文文章上线后会出现在这里。也可以先<a class="zh-underline" href="/">浏览英文版</a>。</p> : <>
         <form class="zh-search" id="search" role="search" data-zh-controls hidden>
           <label>搜索中文文章 <input type="search" placeholder="搜索标题、摘要或标签" data-zh-query /></label>
-          <label>栏目 <select data-zh-topic><option value="">全部栏目</option>{categories.map((c) => <option value={c}>{topics[c] ?? c}</option>)}</select></label>
+          <label>栏目 <select data-zh-topic><option value="">全部栏目</option>{categories.map((c) => <option value={c}>{articleCategoryLabel(c, true)}</option>)}</select></label>
         </form>
         <p class="zh-result" data-zh-count aria-live="polite"></p>
         <div class="ember-grid">
@@ -60,7 +56,7 @@ const cover = lead ? getArticleHeroImage(lead) : undefined;
               <a class="ember-card-link" href={`/articles/${getArticleSlug(article)}`}>
                 <figure>{image && <img src={image.src} srcset={image.srcset} sizes="(max-width: 580px) 94vw, (max-width: 900px) 46vw, 400px" width={image.width} height={image.height} loading="lazy" decoding="async" alt="" />}</figure>
                 <div class="ember-card-copy">
-                  <span class="ember-label">{topics[article.data.category]}</span>
+                  <span class="ember-label">{articleCategoryLabel(article.data.category, true)}</span>
                   <h3>{article.data.title}</h3>
                   <p class="zh-card-dek">{article.data.description}</p>
                   <div class="ember-byline">

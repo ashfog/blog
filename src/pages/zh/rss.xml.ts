@@ -1,11 +1,12 @@
 import rss from "@astrojs/rss";
+import { siteConfig } from "../../config/site";
 import { getArticles, getArticleSlug } from "../../lib/articles";
 
 export async function GET(context: { site: URL }) {
   const articles = (await getArticles(true)).filter((article) => article.data.translationOf);
   return rss({
-    title: "ASHFOG 中文",
-    description: "日常、好玩的发现，以及那些值得写下来的事。",
+    title: `${siteConfig.site.shortName} 中文`,
+    description: siteConfig.theme.id === "ashfog-playroom" ? siteConfig.playroomChinese?.description ?? siteConfig.site.description : siteConfig.site.description,
     site: context.site,
     items: articles.map((article) => ({
       title: article.data.title,

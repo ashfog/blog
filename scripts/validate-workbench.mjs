@@ -15,6 +15,16 @@ const requiredFiles = [
   "src/config/site.ts",
   "src/components/SiteMark.astro",
   "src/themes/registry.ts",
+  "src/themes/ashfog-playroom/theme.json",
+  "src/themes/ashfog-playroom/theme.css",
+  "src/themes/ashfog-playroom/PlayroomHome.astro",
+  "src/themes/ashfog-playroom/PocketCabinet.astro",
+  "src/pages/zh/index.astro",
+  "src/pages/zh/articles/index.astro",
+  "src/pages/zh/topics/index.astro",
+  "src/pages/zh/about.astro",
+  "src/pages/rss.xml.ts",
+  "src/pages/zh/rss.xml.ts",
   "src/themes/ashfog-editorial/theme.json",
   "src/themes/ashfog-editorial/theme.css",
   "src/themes/ashfog-humanist/theme.json",
@@ -25,6 +35,7 @@ const requiredFiles = [
   "skills/ashfog-article-publisher/SKILL.md",
   "skills/ashfog-article-publisher/agents/openai.yaml",
   "editorial/article-policy.md",
+  "editorial/categories.json",
   "editorial/image-library.json",
   "src/content.config.ts",
   "README.md"
@@ -76,25 +87,19 @@ if (!rootSkill.includes("site.config.json")) {
 }
 
 for (const requiredText of [
-  "complete portable article contract",
   "src/content/articles/YYYY/MM/<slug>.md",
   "publishedAt:",
-  "A user-requested article language takes precedence over `site.language`",
   "language: zh-CN",
-  "category: research",
-  "heroImageId",
+  "translationOf",
   "heroImageUrl",
   "heroImageAlt",
-  "normal GPT or Claude chat",
-  "about 1,000 English words",
-  "Do not force every candidate into the article",
+  "cover-768.webp",
   "sources:",
   "publish/<slug>",
-  "pnpm run build",
-  "not a blocker"
+  "pnpm run build"
 ]) {
   if (!rootSkill.includes(requiredText)) {
-    throw new Error(`The self-contained root publishing contract must contain ${requiredText}`);
+    throw new Error(`The bilingual publishing contract must contain ${requiredText}`);
   }
 }
 
@@ -184,19 +189,10 @@ for (const contractFile of [
   }
 }
 
-for (const contractFile of [
-  "skills/ashfog-article-publisher/SKILL.md",
-  "editorial/article-policy.md",
-  "README.md"
-]) {
-  if (!files[contractFile].includes("about 1,000 English words")) {
-    throw new Error(`${contractFile} must preserve the default article-length target`);
-  }
-}
 
 const openAiYaml = files["skills/ashfog-article-publisher/agents/openai.yaml"];
 if (!openAiYaml.includes("$ashfog-article-publisher")) {
   throw new Error("The OpenAI skill prompt must invoke $ashfog-article-publisher");
 }
 
-console.log(`Workbench validation passed: ${requiredFiles.length} required files and delegation contracts.`);
+console.log(`Repository contract validation passed: ${requiredFiles.length} required files and delegation contracts.`);

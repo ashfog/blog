@@ -1,4 +1,4 @@
 interface:
-  display_name: "AI Publishing Workbench"
-  short_description: "Publish verified, source-linked articles"
-  default_prompt: "Read the repository root SKILL.md and site.config.json, then use $ashfog-article-publisher to research, validate, and publish an article about the requested subject."
+  display_name: "ashfog Article Publisher"
+  short_description: "Write and release illustrated bilingual stories"
+  default_prompt: "Read the root SKILL.md and site.config.json, then use $ashfog-article-publisher to prepare a paired English and Simplified Chinese story with original artwork. Publish only when authorized and verify the live pages."

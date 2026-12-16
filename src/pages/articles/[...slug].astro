@@ -3,13 +3,13 @@ import { render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
   articleReadingMinutes,
-  categoryLabels,
   formatArticleDate,
   getArticleSlug,
   getArticles,
   type ArticleEntry
 } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
+import { articleCategoryLabel } from "../../lib/categories";
 import { directionForLanguage, siteConfig } from "../../config/site";
 
 export async function getStaticPaths() {
@@ -51,7 +51,6 @@ const emberReading = ["ashfog-ember", "ashfog-playroom"].includes(siteConfig.the
 const chapterHeadings = headings.filter((item) => item.depth === 2);
 const slug = getArticleSlug(article);
 const image = getArticleHeroImage(article);
-const category = categoryLabels[article.data.category] ?? article.data.category;
 const articleLanguage = article.data.language ?? siteConfig.site.language;
 const articleDirection = directionForLanguage(articleLanguage);
 const isZh = articleLanguage.toLowerCase().startsWith("zh");
@@ -62,12 +61,7 @@ const languageOptions = counterpartPath ? [
   { language: "en" as const, path: isZh ? counterpartPath : `/articles/${slug}` },
   { language: "zh-CN" as const, path: isZh ? `/articles/${slug}` : counterpartPath }
 ] : [];
-const categoryZh: Record<string, string> = {
-  models: "模型", agents: "智能体", "open-source": "开源", "developer-tools": "开发工具",
-  infrastructure: "基础设施", research: "研究", hardware: "硬件", security: "安全",
-  policy: "政策", web: "网络", media: "媒体", culture: "文化", community: "社区", life: "日常", places: "地方", food: "吃喝", ideas: "想法"
-};
-const categoryDisplay = isZh ? categoryZh[article.data.category] ?? category : category;
+const categoryDisplay = articleCategoryLabel(article.data.category, isZh);
 const publishedAt = article.data.publishedAt.toISOString();
 const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOString();
 ---

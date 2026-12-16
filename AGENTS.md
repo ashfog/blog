@@ -1,5 +1,7 @@
-# ASHFOG repository instructions
+# ashfog repository instructions
 
-For every request to configure the publication or research, write, preview, update, or publish an article, read the repository root `SKILL.md` completely and follow its configuration and delegated publication contract.
+This is the Ashfog Playroom website: a bilingual everyday magazine and toy cabinet. The [README](README.md) maps the site and development commands.
 
-Preserve unrelated work and untracked files. Never force-push, force-reset, invent validation results, or claim publication before the GitHub write succeeds.
+For publication configuration or any article request, read the repository root `SKILL.md` and `site.config.json`. The default edition is an English/Simplified Chinese pair with original cover art. Keep drafts off GitHub; follow the root build, commit and production verification contract for authorized live releases.
+
+For code or design work, preserve public URLs, existing articles, and legacy themes unless the requested change explicitly affects them. Validate changes with `pnpm run build`. Never put secrets into this public repository.
