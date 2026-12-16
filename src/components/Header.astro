@@ -8,7 +8,7 @@ const { language = "en", switchTarget } = Astro.props;
 const isZh = language === "zh-CN";
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const chineseLinks = [{ label: "首页", href: "/zh" }, { label: "文章", href: "/zh/#latest" }, { label: "英文专题", href: "/topics" }, { label: "关于", href: "/about" }];
-const playroomChineseLinks = [{ label: "首页", href: "/zh" }, { label: "文章", href: "/zh/#latest" }, { label: "专题", href: "/zh/topics" }, { label: "小玩具", href: "/zh/#pocket-cabinet" }, { label: "关于", href: "/zh/about" }];
+const playroomChineseLinks = [{ label: "首页", href: "/zh" }, { label: "文章", href: "/zh/articles" }, { label: "专题", href: "/zh/topics" }, { label: "小玩具", href: "/zh/#pocket-cabinet" }, { label: "关于", href: "/zh/about" }];
 const links = isZh ? (siteConfig.theme.id === "ashfog-playroom" ? playroomChineseLinks : chineseLinks) : siteConfig.theme.id === "ashfog-gallery"
   ? siteConfig.navigation.filter((link) => link.href !== "/")
   : siteConfig.navigation;
@@ -32,7 +32,8 @@ const darkThemeColor = activeTheme.themeColors.dark;
             href={link.href}
             aria-current={
               currentPath === link.href ||
-              (link.href !== "/" && currentPath.startsWith(link.href))
+              (!["/", "/zh"].includes(link.href) && !link.href.includes("#") && currentPath.startsWith(link.href + "/")) ||
+              (isZh && link.href === "/zh/articles" && currentPath.startsWith("/articles/"))
                 ? "page"
                 : undefined
             }
@@ -45,7 +46,7 @@ const darkThemeColor = activeTheme.themeColors.dark;
 
     <div class="header-actions">
       <a class="language-link" href={switchTarget ?? (isZh ? "/" : "/zh")} lang={isZh ? "en" : "zh-CN"} hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"} aria-label={isZh ? "Read in English" : "切换为中文"}>{isZh ? "EN" : "中文"}</a>
-      <a class="search-link" href={isZh ? "/zh/#search" : "/search"} aria-label={isZh ? "搜索中文文章" : "Search"}>
+      <a class="search-link" href={isZh ? (siteConfig.theme.id === "ashfog-playroom" ? "/zh/articles/#search" : "/zh/#search") : "/search"} aria-label={isZh ? "搜索中文文章" : "Search"}>
         <span aria-hidden="true">⌕</span>
         <span>{isZh ? "搜索" : "Search"}</span>
       </a>

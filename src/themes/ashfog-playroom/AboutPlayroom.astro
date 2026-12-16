@@ -1,0 +1,76 @@
+---
+interface Props { language?: "en" | "zh-CN"; }
+const zh = Astro.props.language === "zh-CN";
+const name = zh ? "雾里游乐场" : "ASHFOG PLAYROOM";
+const doors = [
+  { title: zh ? "故事柜" : "The story cabinet", copy: zh ? "留住那些差一点就忘记的小事。" : "Small things that almost slipped away.", href: zh ? "/zh/articles" : "/articles", mark: "✺" },
+  { title: zh ? "小玩意" : "The toy shelf", copy: zh ? "不看文章，也可以随便玩一会儿。" : "You don't have to read anything to hang out here.", href: zh ? "/zh/#pocket-cabinet" : "/#pocket-cabinet", mark: "✷" },
+];
+---
+<section class="clubhouse page-shell" aria-labelledby="clubhouse-title">
+  <header class="welcome">
+    <div class="welcome-copy">
+      <span class="ticket"><span aria-hidden="true">✳</span> {zh ? "随时入场" : "OPEN DOOR"} <span class="ticket-divider" aria-hidden="true"></span> {name}</span>
+      <h1 id="clubhouse-title">{zh ? <>欢迎进来。<br /><em>坐会儿再走。</em></> : <>Come on in.<br /><em>Stay a little.</em></>}</h1>
+      <p>{zh ? "这是 AshFog 的一间小屋，收留日常、奇思怪想，以及那些忍不住想跟人分享的事。想从哪儿逛，就从哪儿开始。" : "AshFog is a little room for the everyday, the odd, and the things too good not to pass on. There’s no right place to start."}</p>
+      <a class="door-cta" href={zh ? "/zh/articles" : "/articles"}>{zh ? "挑一篇故事" : "Pick a story"} <span aria-hidden="true">↗</span></a>
+    </div>
+    <figure class="window">
+      <picture>
+        <source type="image/webp" srcset="/images/themes/playroom/about-clubhouse-768.webp 768w, /images/themes/playroom/about-clubhouse-1536.webp 1536w" sizes="(max-width: 720px) 94vw, 50vw" />
+        <img src="/images/themes/playroom/about-clubhouse-768.webp" width="768" height="512" alt="" fetchpriority="high" decoding="async" />
+      </picture>
+      <figcaption><span aria-hidden="true">✳</span>{zh ? "给好奇心留盏灯。" : "A light on for curious people."}</figcaption>
+    </figure>
+  </header>
+  <div class="clubhouse-floor">
+    <nav class="doors" aria-label={zh ? "继续逛" : "Keep exploring"}>
+      {doors.map(({ title, copy, href, mark }) => (
+        <a class="door" href={href}><span class="door-mark" aria-hidden="true">{mark}</span><span class="door-label"><strong>{title}</strong><small>{copy}</small></span><span aria-hidden="true" class="door-arrow">↗</span></a>
+      ))}
+    </nav>
+    <aside class="room-note">
+      <p>{zh ? "新文章有中文和英文两版。写在小挂件里的便笺只保存在当前浏览器，不会发到网站。" : "New stories come in English and Simplified Chinese. Pocket notes stay in this browser; they aren’t sent to the site."}</p>
+      <div><a href={zh ? "/about" : "/zh/about"} lang={zh ? "en" : "zh-CN"} data-read-language={zh ? "en" : "zh-CN"}>{zh ? "English" : "中文"}</a><a href={zh ? "/zh/rss.xml" : "/rss.xml"}>RSS</a></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .clubhouse { padding-block: clamp(25px, 4.2vw, 58px) clamp(36px, 5vw, 78px); }
+  .welcome { display: grid; grid-template-columns: minmax(0, .98fr) minmax(0, 1fr); align-items: stretch; border: 1px solid var(--line-strong); border-radius: 25px; background: var(--surface); overflow: hidden; }
+  .welcome-copy { align-self: center; padding: clamp(23px, 4.6vw, 67px); }
+  .ticket { display: inline-flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 11px; border: 1px dashed currentColor; color: var(--accent); border-radius: 7px; font: 700 .73rem/1.55 ui-monospace, monospace; letter-spacing: .075em; }
+  .ticket-divider { width: 1px; height: 12px; background: currentColor; opacity: .45; }
+  h1 { margin: clamp(20px, 3vw, 38px) 0 19px; font: 800 clamp(2.65rem, 5.6vw, 6rem)/.98 var(--font-sans); letter-spacing: -.075em; text-wrap: balance; }
+  h1 em { font-family: var(--font-serif); font-weight: 500; color: var(--play-violet, var(--accent)); }
+  .clubhouse:lang(zh-CN) h1 { line-height: 1.16; letter-spacing: -.05em; }
+  .welcome-copy p { max-width: 36ch; margin: 0 0 21px; color: var(--muted); font-size: 1.02rem; line-height: 1.65; }
+  .door-cta { display: inline-flex; min-height: 44px; gap: 1.4rem; align-items: center; padding: 8px 15px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); border-radius: 8px; font-weight: 750; }
+  .door-cta:hover { background: transparent; color: var(--accent); }
+  .window { position: relative; min-height: 345px; min-width: 0; margin: clamp(12px,2.4vw,32px); background: #21162e; overflow:hidden; border-radius: 100px 100px 14px 14px; border:1px solid #78608e; box-shadow:4px 5px 0 var(--line); }
+  .window picture, .window img { width: 100%; height: 100%; display: block; }
+  .window img { position: absolute; inset: 0; object-fit: cover; }
+  figcaption { display: flex; gap: .55rem; align-items: center; position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 8px 12px; color: #fff8ed; background: #21162e; border: 1px solid #b399fc80; border-radius: 8px; font-size: .86rem; line-height: 1.35; }
+  figcaption span { color: #dbfa65; }
+  .clubhouse-floor { display: grid; grid-template-columns: 1.5fr 1fr; gap: 15px; margin-top: 15px; }
+  .doors { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .door { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); }
+  .door:hover { border-color: var(--accent); }
+  .door-mark { color: var(--play-coral, var(--accent)); font-size: 1.55rem; }
+  .door-arrow { color: var(--accent); }
+  .door strong, .door small { display: block; }
+  .door small { color: var(--muted); font-size: .87rem; line-height: 1.3; margin-top: 3px; }
+  .room-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-block: 1px solid var(--line-strong); padding: 12px 4px; color: var(--muted); }
+  .room-note p { max-width: 49ch; margin: 0; font-size: .9rem; line-height: 1.45; }
+  .room-note div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .room-note a { display: inline-flex; min-height: 44px; align-items: center; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .clubhouse :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media(max-width: 980px) { .clubhouse-floor { grid-template-columns: 1fr; } }
+  @media(max-width: 720px) {
+    .welcome { grid-template-columns: 1fr; }
+    .window { min-height: 0; aspect-ratio: 3 / 2; margin: 0 14px 14px; border-radius: 48px 48px 12px 12px; }
+    .welcome-copy { padding: 22px; }
+  }
+  @media(max-width: 460px) { .doors { grid-template-columns: 1fr; } }
+</style>

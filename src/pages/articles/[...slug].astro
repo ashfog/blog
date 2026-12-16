@@ -82,7 +82,7 @@ const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOStr
   type="article"
   breadcrumbs={[
     { name: siteConfig.site.name, path: "/" },
-    { name: isZh ? "中文文章" : "Articles", path: isZh ? "/zh" : "/articles" },
+    { name: isZh ? "中文文章" : "Articles", path: isZh ? (siteConfig.theme.id === "ashfog-playroom" ? "/zh/articles" : "/zh") : "/articles" },
     { name: article.data.title, path: `/articles/${slug}` }
   ]}
   article={{

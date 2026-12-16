@@ -1,4 +1,5 @@
 ---
+import StoriesShelf from "../../themes/ashfog-playroom/StoriesShelf.astro";
 import ArticleArchiveRow from "../../components/ArticleArchiveRow.astro";
 import HumanistArticleCard from "../../components/HumanistArticleCard.astro";
 import PageArtwork from "../../components/PageArtwork.astro";
@@ -19,17 +20,19 @@ const recentDays = groupArticlesByDay(recentArticles);
 const monthlyArchive = groupArticlesByMonth(articles);
 const categories = getActiveArticleCategories(articles, 20);
 const pageImage = getPageImage("archive");
+const playroom = siteConfig.theme.id === "ashfog-playroom";
 const usesCardLibrary = ["ashfog-humanist", "ashfog-horizon", "ashfog-ember", "ashfog-playroom"].includes(siteConfig.theme.id);
 ---
 
 <BaseLayout
-  title="Articles"
+  title={playroom ? "Stories" : "Articles"}
   description={`Browse recent ${siteConfig.site.name} articles and explore the complete archive.`}
-  image={pageImage?.largeSrc}
+  image={playroom ? "/images/themes/playroom/stories-shelf-1536.webp" : pageImage?.largeSrc}
+  languageOptions={playroom ? [{language:"en",path:"/articles"},{language:"zh-CN",path:"/zh/articles"}] : []}
   pageType="CollectionPage"
   breadcrumbs={[{ name: siteConfig.site.name, path: "/" }, { name: "Articles", path: "/articles" }]}
 >
-  {usesCardLibrary ? (
+  {playroom ? <StoriesShelf articles={articles} language="en" /> : usesCardLibrary ? (
     <section class="humanist-articles page-shell" data-article-library>
       <header class="humanist-page-header">
         <div><span class="eyebrow">{siteConfig.site.shortName} library</span><h1>Articles</h1></div>

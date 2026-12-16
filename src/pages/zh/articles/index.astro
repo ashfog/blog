@@ -1,0 +1,11 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import StoriesShelf from "../../../themes/ashfog-playroom/StoriesShelf.astro";
+import { getArticles } from "../../../lib/articles";
+const articles = (await getArticles(true)).filter(a=>Boolean(a.data.translationOf));
+---
+<BaseLayout title="故事书架" description="翻阅 AshFog 雾里游乐场的中文故事：日常发现、地方、食物和想法。" language="zh-CN" pageType="CollectionPage" image="/images/themes/playroom/stories-shelf-1536.webp"
+ languageOptions={[{language:"en",path:"/articles"},{language:"zh-CN",path:"/zh/articles"}]}
+ breadcrumbs={[{name:"ASHFOG",path:"/zh"},{name:"故事书架",path:"/zh/articles"}]}>
+  <StoriesShelf articles={articles} language="zh-CN" />
+</BaseLayout>

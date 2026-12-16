@@ -1,0 +1,110 @@
+---
+import { articleReadingMinutes, formatArticleDate, getArticleSlug, type ArticleEntry } from "../../lib/articles";
+import { getArticleHeroImage } from "../../lib/images";
+import { topicLabel } from "../../lib/playroom-topics";
+interface Props { articles: ArticleEntry[]; language?: "en" | "zh-CN" }
+const {articles,language="en"}=Astro.props;
+const zh=language==="zh-CN";
+const art="/images/themes/playroom/stories-shelf";
+const categories=[...new Set(articles.map(a=>a.data.category))].sort((a,b)=>topicLabel(a,zh).localeCompare(topicLabel(b,zh),language));
+---
+<section class="page-shell story-edition" data-stories data-language={language}>
+  <header class="shelf-hero">
+    <div class="shelf-intro"><div class="shelf-eyeline">{zh?"ASHFOG / 阅览室":"ASHFOG / THE READING ROOM"}</div>
+      <h1>{zh?"故事书架":"Stories"}</h1>
+      <p>{zh?"一顿饭、一个怪念头、一条没走过的路。值得留住的，都可以在这里坐一会儿。":"An archive of ordinary days, odd discoveries, and things worth thinking about."}</p>
+      <a class="shelf-jump" href="#story-shelf">{zh?"开始翻阅":"Browse the shelf"}</a>
+    </div>
+    <picture><img src={`${art}-1536.webp`} srcset={`${art}-768.webp 768w, ${art}-1536.webp 1536w`} sizes="(max-width:720px) 95vw, 50vw" alt="" width="1536" height="1024" decoding="async" fetchpriority="high" /></picture>
+  </header>
+  <section id="story-shelf" aria-labelledby="shelf-heading">
+    <div class="shelf-caption"><h2 id="shelf-heading">{zh?"翻一篇":"On the shelf"}</h2><div><span role="status" data-shelf-count>{zh?`${articles.length} 篇`:`${articles.length} ${articles.length===1?"story":"stories"}`}</span><a href={zh?"/zh/rss.xml":"/rss.xml"}>RSS</a></div></div>
+    {articles.length>0 ? <>
+      <div class="shelf-toolbar" id="search" data-shelf-controls hidden>
+        <label>{zh?"搜索故事":"Find a story"}<input type="search" data-shelf-query placeholder={zh?"标题、摘要或标签":"Title, description, or tag"} /></label>
+        {categories.length>1 && <label>{zh?"分类":"Category"}<select data-shelf-category><option value="">{zh?"全部分类":"All categories"}</option>{categories.map(c=><option value={c}>{topicLabel(c,zh)}</option>)}</select></label>}
+        <button type="button" data-shelf-reset>{zh?"清除筛选":"Clear filters"}</button>
+      </div>
+      <div class="shelf-grid">
+        {articles.map((a,i)=>{const cover=getArticleHeroImage(a);return (
+          <article class:list={["shelf-post",{"shelf-lead":i===0}]} data-shelf-post={a.data.category} data-shelf-tags={a.data.tags.join(" ")}>
+            <a href={`/articles/${getArticleSlug(a)}`}>
+              {cover && <img class="post-image" src={cover.src} srcset={cover.srcset} sizes={i===0?"(max-width:680px) 95vw, 46vw":"(max-width:560px) 95vw, (max-width:960px) 50vw, 34vw"} width={cover.width} height={cover.height} alt="" loading={i===0?"eager":"lazy"} decoding="async" />}
+              <div class="post-copy"><span class="shelf-eyeline">{i===0 && <>{zh?"最新故事":"LATEST STORY"} <span aria-hidden="true">/</span> </>}{topicLabel(a.data.category,zh)}</span>
+                <h3>{a.data.title}</h3><p>{a.data.description}</p><div class="post-meta"><time datetime={a.data.publishedAt.toISOString()}>{formatArticleDate(a.data.publishedAt,zh?"zh-CN":"en-US")}</time><span>{articleReadingMinutes(a)} {zh?"分钟阅读":"min read"}</span></div>
+              </div>
+            </a>
+          </article>
+        )})}
+      </div>
+      <p class="shelf-empty" data-shelf-empty hidden>{zh?"没有找到故事。换个词，或清除筛选。":"No stories matched. Try another word or clear the filters."}</p>
+    </> : <p class="shelf-empty">{zh?"这里还没有故事。":"There are no stories in this edition yet."}</p>}
+  </section>
+</section>
+<script>
+for(const shelf of document.querySelectorAll<HTMLElement>("[data-stories]")){
+  const controls=shelf.querySelector<HTMLElement>("[data-shelf-controls]");
+  const input=shelf.querySelector<HTMLInputElement>("[data-shelf-query]");
+  if(!controls||!input)continue;
+  const select=shelf.querySelector<HTMLSelectElement>("[data-shelf-category]");
+  const count=shelf.querySelector<HTMLElement>("[data-shelf-count]");
+  const empty=shelf.querySelector<HTMLElement>("[data-shelf-empty]");
+  const cards=[...shelf.querySelectorAll<HTMLElement>("[data-shelf-post]")];
+  const zh=shelf.dataset.language==="zh-CN";
+  controls.hidden=false;
+  function show(){
+    const words=(input!.value??"").trim().toLocaleLowerCase(zh?"zh-CN":"en").split(/\s+/).filter(Boolean);
+    let total=0;
+    for(const card of cards){
+      const text=((card.textContent??"")+" "+(card.dataset.shelfTags??"")).toLocaleLowerCase(zh?"zh-CN":"en");
+      card.hidden=!words.every(w=>text.includes(w)) || (!!select?.value && select.value!==card.dataset.shelfPost);
+      total+=Number(!card.hidden);
+    }
+    if(count)count.textContent=zh?`${total} 篇`:`${total} ${total===1?"story":"stories"}`;
+    if(empty)empty.hidden=total!==0;
+  }
+  input.addEventListener("input",show);select?.addEventListener("change",show);
+  shelf.querySelector("[data-shelf-reset]")?.addEventListener("click",()=>{input.value="";if(select)select.value="";show();input.focus()});
+}
+</script>
+<style>
+.story-edition{padding-block:clamp(22px,4vw,58px) 56px}
+.shelf-hero{isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:clamp(280px,30vw,420px);overflow:hidden;border-radius:23px;background:#21182e;color:#fff7ed;border:1px solid #765e89;box-shadow:4px 5px 0 var(--line)}
+.shelf-intro{align-self:center;padding:clamp(23px,4vw,55px)}
+.shelf-hero picture{position:relative;min-height:185px}.shelf-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:57% 53%}
+.shelf-eyeline{font:710 .8rem/1.4 var(--play-mono,monospace);letter-spacing:.06em;color:var(--accent)}
+.shelf-hero .shelf-eyeline{color:#dafa66}
+.shelf-hero h1{font-size:clamp(2.7rem,7vw,6.25rem);font-weight:850;letter-spacing:-.08em;line-height:1;margin:.12em 0;color:#ffc29f}
+:lang(zh-CN) .shelf-hero h1{font-size:clamp(2.5rem,6vw,5.35rem);letter-spacing:-.06em}
+.shelf-hero p,.post-copy p{color:var(--muted);line-height:1.53;margin:.55rem 0}
+.shelf-hero p{color:#e9d9ed;max-width:38ch}
+.shelf-jump{display:inline-flex;align-items:center;margin-top:11px;min-height:42px;padding:5px 13px;border-radius:50px;border:1px solid #9e80b1;color:#f8e4f6;font-weight:740}
+.shelf-jump:hover{color:#20172c;background:#dafa66;border-color:#dafa66}
+#story-shelf,#search{scroll-margin-top:135px}
+.shelf-toolbar{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin:0 0 13px}
+.shelf-toolbar[hidden],.shelf-post[hidden],.shelf-empty[hidden]{display:none}
+.shelf-toolbar label{display:grid;gap:.24rem;color:var(--muted);font-size:.87rem}.shelf-toolbar label:first-child{flex:1 1 220px;max-width:430px}
+.shelf-toolbar :is(input,select,button){min-height:44px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);padding:.45rem .65rem;font:inherit}
+.shelf-toolbar button{cursor:pointer}
+.shelf-caption{margin:clamp(34px,5vw,70px) 0 14px;display:flex;align-items:end;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.shelf-caption h2{margin:0;font:810 clamp(1.8rem,4.4vw,3rem)/1.08 var(--font-sans);letter-spacing:-.055em}
+.shelf-caption>div,.post-meta{display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.86rem}
+.shelf-caption a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.shelf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.shelf-post{min-width:0;border:1px solid var(--line);border-radius:17px;overflow:hidden;background:var(--surface)}
+.shelf-post a{display:block;height:100%;color:inherit;text-decoration:none}
+.shelf-post:hover{border-color:var(--accent)}
+.shelf-lead{grid-column:1/-1}
+.shelf-lead a{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.post-image{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.shelf-lead .post-image{height:100%;max-height:345px;aspect-ratio:auto}
+.post-copy{padding:clamp(15px,3vw,44px);align-self:center;overflow-wrap:anywhere}
+.post-copy h3{font-size:clamp(1.1rem,2.5vw,2rem);line-height:1.12;margin:.3rem 0;letter-spacing:-.037em;text-wrap:pretty}
+.shelf-lead h3{font-size:clamp(1.65rem,3.55vw,3.4rem)}
+.post-meta{margin-top:.85rem}
+.shelf-empty{padding:1.2rem;border:1px dashed var(--line-strong);border-radius:12px;color:var(--muted)}
+.shelf-post a:focus-visible{outline-offset:-4px}
+@media(max-width:960px){.shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.shelf-hero,.shelf-lead a{grid-template-columns:minmax(0,1fr)}.shelf-hero picture{min-height:0;aspect-ratio:2.3}.shelf-lead .post-image{height:auto;aspect-ratio:16/9}}
+@media(max-width:560px){.shelf-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
