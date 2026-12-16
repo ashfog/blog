@@ -1,4 +1,6 @@
 ---
+import TopicsDirectory from "../../themes/ashfog-playroom/TopicsDirectory.astro";
+import { topicsArt } from "../../lib/playroom-topics";
 import PageArtwork from "../../components/PageArtwork.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { categoryLabels, getArticles } from "../../lib/articles";
@@ -6,6 +8,7 @@ import { getPageImage } from "../../lib/images";
 import { siteConfig } from "../../config/site";
 
 const articles = await getArticles();
+const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const isHorizon = siteConfig.theme.id === "ashfog-horizon";
 const topics = Object.entries(categoryLabels).map(([slug, label]) => ({
   slug,
@@ -17,12 +20,13 @@ const pageImage = getPageImage("topics");
 
 <BaseLayout
   title="Topics"
-  description={`Explore ${siteConfig.site.name} articles by subject.`}
-  image={isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
+  description={isPlayroom ? "A map of what is actually on the AshFog Playroom shelves, from everyday stories to odd finds." : `Explore ${siteConfig.site.name} articles by subject.`}
+  languageOptions={isPlayroom ? [{ language: "en", path: "/topics" }, { language: "zh-CN", path: "/zh/topics" }] : []}
+  image={isPlayroom ? topicsArt : isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
   pageType="CollectionPage"
   breadcrumbs={[{ name: siteConfig.site.name, path: "/" }, { name: "Topics", path: "/topics" }]}
 >
-  <section class="topics page-shell">
+  {isPlayroom ? <TopicsDirectory articles={articles} language="en" /> : <section class="topics page-shell">
     <header>
       <span class="eyebrow">Topic index</span>
       <h1>Follow the ideas<br /><em>behind what matters</em></h1>
@@ -39,7 +43,7 @@ const pageImage = getPageImage("topics");
         </a>
       ))}
     </div>
-  </section>
+  </section>}
 </BaseLayout>
 
 <style>

@@ -1,0 +1,13 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import TopicsDirectory from "../../../themes/ashfog-playroom/TopicsDirectory.astro";
+import { getArticles } from "../../../lib/articles";
+import { topicsArt } from "../../../lib/playroom-topics";
+const articles = (await getArticles(true)).filter(a=>a.data.translationOf);
+---
+<BaseLayout title="专题地图" description="在雾里游乐场顺着专题和标签走，找到已经发布的中文日常文章。"
+  language="zh-CN" image={topicsArt} pageType="CollectionPage"
+  languageOptions={[{language:"en",path:"/topics"},{language:"zh-CN",path:"/zh/topics"}]}
+  breadcrumbs={[{name:"ASHFOG",path:"/zh"},{name:"专题",path:"/zh/topics"}]}>
+  <TopicsDirectory articles={articles} language="zh-CN" />
+</BaseLayout>

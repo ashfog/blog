@@ -1,0 +1,100 @@
+---
+import { getActiveArticleCategories, getArticleSlug, type ArticleEntry } from "../../lib/articles";
+import { getArticleHeroImage } from "../../lib/images";
+import { topicLabel, topicNote, topicPath, topicCount, topicsArt } from "../../lib/playroom-topics";
+
+interface Props { articles: ArticleEntry[]; language: "en" | "zh-CN" }
+const {articles,language} = Astro.props;
+const zh = language === "zh-CN";
+const categories = getActiveArticleCategories(articles,100).sort((a,b)=>b.latestAt.getTime()-a.latestAt.getTime() || b.count-a.count);
+const categorySet = new Set(categories.map(c=>c.slug));
+const tagMap = new Map<string,number>();
+for (const a of articles) for (const tag of a.data.tags) if(!categorySet.has(tag)) tagMap.set(tag,(tagMap.get(tag)??0)+1);
+const tags = [...tagMap].sort(([a,ac],[b,bc])=>bc-ac||a.localeCompare(b)).slice(0,20);
+const newest = articles[0];
+const cover = newest && getArticleHeroImage(newest);
+---
+<div class="topic-directory page-shell">
+  <section class="street-hero" aria-labelledby="street-title">
+    <div class="street-art">
+      <img src={topicsArt} srcset="/images/themes/playroom/topics-crossroads-768.webp 768w, /images/themes/playroom/topics-crossroads-1536.webp 1536w" sizes="(max-width:690px) 95vw, 50vw" width="1536" height="1024" alt="" fetchpriority="high" decoding="async" />
+    </div>
+    <div class="street-copy">
+      <span class="street-sign">{zh ? "ASHFOG / 专题地图" : "ASHFOG / TOPIC MAP"}</span>
+      <h1 id="street-title">{zh ? <>今天，<span>往哪儿逛？</span></> : <>Pick a <span>direction.</span></>}</h1>
+      <p>{zh ? "从一件小事拐到另一件。这里只有已经写过的专题。" : "Take a turn from one small curiosity to another. Every topic here has something to read."}</p>
+    </div>
+  </section>
+
+  <section class="street-content" aria-labelledby="street-active">
+    <div class="street-heading"><h2 id="street-active">{zh ? "去一个专题" : "Find your corner"}</h2><span>{zh ? `${categories.length} 个专题 · ${articles.length} 篇文章` : `${categories.length} ${categories.length===1?"topic":"topics"} · ${topicCount(articles.length,false)}`}</span></div>
+    {categories.length ? <div class:list={["street-collection",{opening:categories.length===1}]}>
+      {categories.map((c,index) => (
+        <a class="street-topic" data-tone={index % 3} href={topicPath(c.slug,zh)}>
+          <span class="street-topic-meta">{zh ? "专题" : "TOPIC"}<span>{topicCount(c.count,zh)}</span></span>
+          <strong>{topicLabel(c.slug,zh)}</strong>
+          {topicNote(c.slug,zh) && <p>{topicNote(c.slug,zh)}</p>}
+          <span class="street-open">{zh ? "进入专题" : "Explore topic"}</span>
+        </a>
+      ))}
+      {categories.length===1 && newest && (
+        <a class="street-latest" href={`/articles/${getArticleSlug(newest)}`}>
+          {cover && <img src={cover.src} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />}
+          <div><span class="play-eyebrow">{zh ? "最新一篇" : "LATEST STORY"}</span><strong>{newest.data.title}</strong></div>
+        </a>
+      )}
+    </div> : <p class="street-empty">{zh ? "第一篇文章发布后，它的专题会出现在这里。" : "The first topic will appear when the first story is published."}</p>}
+  </section>
+  {tags.length>0 && <section class="street-tags" aria-labelledby="street-tags">
+    <div class="street-heading"><h2 id="street-tags">{zh ? "沿着标签逛" : "Take a detour"}</h2></div>
+    <div class="street-chips">{tags.map(([tag,count])=><a href={topicPath(tag,zh)}>{topicLabel(tag,zh)} <span>{count}</span></a>)}</div>
+  </section>}
+</div>
+
+<style>
+.topic-directory{padding-block:clamp(22px,4vw,58px) clamp(32px,5vw,90px)}
+.street-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:center;min-height:clamp(320px,33vw,484px);border:1px solid #785d86;border-radius:24px;box-shadow:5px 6px 0 var(--line);background:#1d132b;color:#fff3e8}
+.street-art{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.street-art img{width:70%;height:100%;position:absolute;inset:0 0 0 auto;object-fit:cover;object-position:57% 53%}
+.street-hero::after{position:absolute;inset:0;z-index:-1;content:"";background:linear-gradient(90deg,#21152e 0%,#21152e 27%,#21152ed1 41%,#21152e2b 62%,transparent 83%);pointer-events:none}
+.street-copy{width:min(680px,61%);padding:clamp(24px,5vw,64px)}
+.street-sign{color:#dafa66;font:700 .77rem/1.5 var(--play-mono);letter-spacing:.1em}
+.street-copy h1{margin:12px 0 13px;font:850 clamp(2.9rem,6.9vw,6.6rem)/.93 var(--font-sans);letter-spacing:-.08em}
+.street-copy h1 span{display:block;color:#faac87}
+.street-copy p{color:#eee0ef;margin:0;max-width:33ch;font-size:clamp(.98rem,1.42vw,1.1rem);line-height:1.55}
+:lang(zh-CN) .street-copy h1{line-height:1.02;letter-spacing:-.07em;font-size:clamp(2.55rem,6.1vw,5.82rem)}
+.street-content,.street-tags{margin-top:clamp(32px,5vw,64px)}
+.street-heading{display:flex;align-items:end;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-bottom:15px}
+.street-heading h2{margin:0;font:810 clamp(1.8rem,4.4vw,3.1rem)/1.08 var(--font-sans);letter-spacing:-.055em}
+.street-heading>span{color:var(--muted);font:650 .86rem/1.4 var(--play-mono)}
+.street-collection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.street-collection.opening{grid-template-columns:1.05fr 1fr}
+.street-topic,.street-latest{min-width:0;display:flex;flex-direction:column;gap:8px;padding:clamp(15px,2.5vw,28px);border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);transition:transform 150ms,border-color 150ms}
+.street-topic{--tone:#cbf75f;background:color-mix(in srgb,var(--tone) 10%,var(--surface))}
+.street-topic[data-tone="1"]{--tone:#bb9ff8}.street-topic[data-tone="2"]{--tone:#ffab83}
+.street-topic:hover,.street-latest:hover{transform:translateY(-3px);border-color:var(--accent)}
+.street-topic-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font:680 .77rem/1.35 var(--play-mono);letter-spacing:.055em}
+.street-topic-meta span{color:#231931;background:var(--tone);padding:3px 7px;border-radius:6px;letter-spacing:0}
+.street-topic strong{font:800 clamp(1.45rem,3.4vw,2.8rem)/1.05 var(--font-sans);letter-spacing:-.05em;overflow-wrap:anywhere}
+.street-topic p{color:var(--muted);margin:2px 0 4px}
+.street-open{margin-top:auto;color:var(--accent);font-weight:700;font-size:.91rem}
+.street-latest{display:grid;align-items:center;grid-template-columns:minmax(100px,.75fr) 1fr;gap:clamp(11px,2.3vw,23px)}
+.street-latest img{width:100%;height:100%;min-height:96px;max-height:145px;object-fit:cover;border-radius:9px}
+.street-latest strong{display:block;margin-top:6px;font:780 clamp(1.08rem,2.1vw,1.75rem)/1.23 var(--font-sans);letter-spacing:-.03em;text-wrap:pretty}
+.street-chips{display:flex;flex-wrap:wrap;gap:8px}
+.street-chips a{display:inline-flex;align-items:center;min-height:44px;gap:9px;padding:5px 14px;border:1px solid var(--line-strong);border-radius:50px;background:var(--surface)}
+.street-chips span,.street-empty{color:var(--muted)}
+.street-chips a:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:900px){.street-collection{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:690px){
+.street-hero{min-height:0;align-items:start;border-radius:16px;display:flex;flex-direction:column}
+.street-hero::after{display:none}
+.street-copy{order:0;width:100%;padding:23px 20px 17px}
+.street-art{order:1;width:100%;position:relative;inset:auto;z-index:0;aspect-ratio:2.2;overflow:hidden}
+.street-art img{width:100%;height:100%;object-position:57% 56%}
+.street-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#1d132b,transparent 28%)}
+.street-copy h1 span{display:inline}
+.street-collection,.street-collection.opening{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.street-topic,.street-latest{transition:none}.street-topic:hover,.street-latest:hover{transform:none}}
+</style>

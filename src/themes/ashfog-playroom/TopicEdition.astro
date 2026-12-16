@@ -1,0 +1,45 @@
+---
+import { articleReadingMinutes, getArticleSlug, type ArticleEntry } from "../../lib/articles";
+import { getArticleHeroImage } from "../../lib/images";
+import { topicCount, topicLabel, topicNote } from "../../lib/playroom-topics";
+interface Props { topic: string; articles: ArticleEntry[]; language: "en" | "zh-CN" }
+const { topic, articles, language } = Astro.props;
+const zh = language === "zh-CN";
+const label = topicLabel(topic,zh);
+---
+<section class="page-shell topic-edition" aria-labelledby="edition-title">
+  <header>
+    <nav aria-label={zh?"专题导航":"Topic navigation"}><a href={zh?"/zh/topics":"/topics"}>{zh?"所有专题":"All topics"}</a><span>{topicCount(articles.length,zh)}</span></nav>
+    <h1 id="edition-title">{label}</h1>
+    {topicNote(topic,zh) && <p>{topicNote(topic,zh)}</p>}
+  </header>
+  <div class="edition-shelf">
+    {articles.map(article=>{
+      const cover=getArticleHeroImage(article);
+      return <a class="edition-story" href={`/articles/${getArticleSlug(article)}`}>
+        {cover && <img src={cover.src} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />}
+        <div>
+          <span>{articleReadingMinutes(article)} {zh?"分钟阅读":"min read"}</span>
+          <h2>{article.data.title}</h2>
+          <p>{article.data.description}</p>
+        </div>
+      </a>;
+    })}
+  </div>
+</section>
+<style>
+.topic-edition{padding-block:clamp(26px,5vw,74px) 45px}
+.topic-edition header{padding:clamp(20px,5vw,55px);border:1px solid var(--line-strong);border-radius:20px;background:var(--surface)}
+.topic-edition nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:7px;color:var(--muted);font:650 .86rem var(--play-mono)}
+.topic-edition nav a{color:var(--accent);text-decoration:underline;text-underline-offset:.22em}
+h1{margin:14px 0 8px;font:840 clamp(2.5rem,7vw,6rem)/1.02 var(--font-sans);letter-spacing:-.065em;overflow-wrap:anywhere}
+p{color:var(--muted);margin:0;line-height:1.55}
+.edition-shelf{display:grid;gap:12px;margin-top:20px}
+.edition-story{display:grid;grid-template-columns:minmax(160px,.65fr) 1fr;min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.edition-story:hover{border-color:var(--accent)}
+.edition-story>img{width:100%;height:100%;object-fit:cover;max-height:255px}
+.edition-story>div{align-self:center;padding:clamp(18px,3vw,33px)}
+.edition-story span{color:var(--accent);font:650 .79rem var(--play-mono)}
+.edition-story h2{margin:7px 0 9px;font-size:clamp(1.45rem,3vw,2.55rem);line-height:1.11;letter-spacing:-.042em}
+@media(max-width:590px){.edition-story{grid-template-columns:minmax(0,1fr)}.edition-story>img{aspect-ratio:16/9}}
+</style>

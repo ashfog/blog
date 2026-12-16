@@ -96,7 +96,7 @@ const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOStr
   <article class="article page-shell" data-pagefind-body>
     <header class="article-header" lang={articleLanguage} dir={articleDirection}>
       <div class="article-kicker" lang={uiLanguage} dir={siteDirection}>
-        <a href={isZh ? `/zh/?topic=${article.data.category}#latest` : `/topics/${article.data.category}`}>{categoryDisplay}</a>
+        <a href={isZh ? (siteConfig.theme.id === "ashfog-playroom" && article.data.translationOf ? `/zh/topics/${article.data.category}` : `/zh/?topic=${article.data.category}#latest`) : `/topics/${article.data.category}`}>{categoryDisplay}</a>
         {counterpartPath ? <a class="article-language-link" href={counterpartPath} lang={isZh ? "en" : "zh-CN"} hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"}>{isZh ? "Read in English" : "阅读中文版"}</a> : <span>{isZh ? "ASHFOG 中文" : `${siteConfig.site.shortName} ARTICLE`}</span>}
       </div>
       <h1>{article.data.title}</h1>
@@ -141,7 +141,7 @@ const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOStr
 
     <footer class="article-footer" lang={uiLanguage} dir={siteDirection}>
       <span>{isZh ? "标签" : "Filed under"}</span>
-      <div>{article.data.tags.map((tag) => <a class="tag" href={`/topics/${tag}`}>{tag}</a>)}</div>
+      <div>{article.data.tags.map((tag) => <a class="tag" href={`${isZh && siteConfig.theme.id === "ashfog-playroom" && article.data.translationOf ? "/zh" : ""}/topics/${tag}`}>{tag}</a>)}</div>
     </footer>
   </article>
 </BaseLayout>

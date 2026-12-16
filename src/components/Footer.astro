@@ -22,7 +22,7 @@ const socialLinks = [
     <div>
       <span>{isZh ? "阅读" : "Read"}</span>
       <a href={isZh ? "/zh/#latest" : "/articles"}>{isZh ? "最新文章" : "Latest Articles"}</a>
-      <a href="/topics">{isZh ? "英文专题" : "Browse Topics"}</a>
+      <a href={isZh && isPlayroom ? "/zh/topics" : "/topics"}>{isZh ? (isPlayroom ? "专题" : "英文专题") : "Browse Topics"}</a>
       <a href={isZh ? "/zh/#search" : "/search"}>{isZh ? "搜索中文文章" : "Search"}</a>
     </div>
 
