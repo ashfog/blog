@@ -8,6 +8,7 @@ import "../styles/global.css";
 
 interface Props {
   title?: string;
+  lowercaseBrand?: boolean;
   description?: string;
   language?: string;
   image?: string;
@@ -31,6 +32,7 @@ interface Props {
 
 const {
   title = `${siteConfig.site.name} — Independent Articles`,
+  lowercaseBrand = false,
   description = siteConfig.site.description,
   language = siteConfig.site.language,
   image,
@@ -45,9 +47,10 @@ const {
 
 const site = Astro.site ?? siteUrl;
 const canonical = new URL(Astro.url.pathname, site);
+const brandName = lowercaseBrand ? siteConfig.site.name.toLowerCase() : siteConfig.site.name;
 const fullTitle = title.toLocaleLowerCase(siteConfig.site.locale).includes(siteConfig.site.name.toLocaleLowerCase(siteConfig.site.locale))
   ? title
-  : `${title} — ${siteConfig.site.name}`;
+  : `${title} — ${brandName}`;
 const imageUrl = image ? new URL(image, site).href : undefined;
 const imageMimeType = imageUrl
   ? ({
@@ -177,7 +180,7 @@ const jsonLd = JSON.stringify({
     <link rel="alternate" type="application/rss+xml" title={preferredTitle} href={preferredRss} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content={type} />
-    <meta property="og:site_name" content={siteConfig.site.name} />
+    <meta property="og:site_name" content={brandName} />
     {language === siteConfig.site.language && <meta property="og:locale" content={ogLocale} />}
     {uiLanguage === "zh-CN" && language !== siteConfig.site.language && <meta property="og:locale" content="zh_CN" />}
     <meta property="og:title" content={fullTitle} />
@@ -215,11 +218,11 @@ const jsonLd = JSON.stringify({
     <title>{fullTitle}</title>
   </head>
   <body>
-    <Header language={uiLanguage} switchTarget={switchTarget} />
+    <Header language={uiLanguage} switchTarget={switchTarget} lowercaseBrand={lowercaseBrand} />
     <main>
       <slot />
     </main>
-    <Footer language={uiLanguage} />
+    <Footer language={uiLanguage} lowercaseBrand={lowercaseBrand} />
     <BackToTop />
   </body>
 </html>

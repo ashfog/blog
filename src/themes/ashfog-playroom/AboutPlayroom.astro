@@ -1,7 +1,7 @@
 ---
 interface Props { language?: "en" | "zh-CN"; }
 const zh = Astro.props.language === "zh-CN";
-const name = zh ? "雾里游乐场" : "ASHFOG PLAYROOM";
+const name = zh ? "ashfog 雾里游乐场" : "ashfog PLAYROOM";
 const doors = [
   { title: zh ? "故事柜" : "The story cabinet", copy: zh ? "留住那些差一点就忘记的小事。" : "Small things that almost slipped away.", href: zh ? "/zh/articles" : "/articles", mark: "✺" },
   { title: zh ? "小玩意" : "The toy shelf", copy: zh ? "不看文章，也可以随便玩一会儿。" : "You don't have to read anything to hang out here.", href: zh ? "/zh/#pocket-cabinet" : "/#pocket-cabinet", mark: "✷" },
@@ -12,7 +12,7 @@ const doors = [
     <div class="welcome-copy">
       <span class="ticket"><span aria-hidden="true">✳</span> {zh ? "随时入场" : "OPEN DOOR"} <span class="ticket-divider" aria-hidden="true"></span> {name}</span>
       <h1 id="clubhouse-title">{zh ? <>欢迎进来。<br /><em>坐会儿再走。</em></> : <>Come on in.<br /><em>Stay a little.</em></>}</h1>
-      <p>{zh ? "这是 AshFog 的一间小屋，收留日常、奇思怪想，以及那些忍不住想跟人分享的事。想从哪儿逛，就从哪儿开始。" : "AshFog is a little room for the everyday, the odd, and the things too good not to pass on. There’s no right place to start."}</p>
+      <p>{zh ? "这是 ashfog 的一间小屋，收留日常、奇思怪想，以及那些忍不住想跟人分享的事。想从哪儿逛，就从哪儿开始。" : "ashfog is a little room for the everyday, the odd, and the things too good not to pass on. There’s no right place to start."}</p>
       <a class="door-cta" href={zh ? "/zh/articles" : "/articles"}>{zh ? "挑一篇故事" : "Pick a story"} <span aria-hidden="true">↗</span></a>
     </div>
     <figure class="window">
@@ -30,7 +30,7 @@ const doors = [
       ))}
     </nav>
     <aside class="room-note">
-      <p>{zh ? "新文章有中文和英文两版。写在小挂件里的便笺只保存在当前浏览器，不会发到网站。" : "New stories come in English and Simplified Chinese. Pocket notes stay in this browser; they aren’t sent to the site."}</p>
+      <p>{zh ? "新文章有中文和英文两版。小游戏不用登录，萤火虫的最高分只保存在当前浏览器。" : "New stories come in English and Simplified Chinese. The games need no sign-in; your firefly high score stays in this browser."}</p>
       <div><a href={zh ? "/about" : "/zh/about"} lang={zh ? "en" : "zh-CN"} data-read-language={zh ? "en" : "zh-CN"}>{zh ? "English" : "中文"}</a><a href={zh ? "/zh/rss.xml" : "/rss.xml"}>RSS</a></div>
     </aside>
   </div>

@@ -3,8 +3,9 @@ import SiteMark from "./SiteMark.astro";
 import { colorModeStorageKey, directionForLanguage, siteConfig } from "../config/site";
 import { getThemeManifest } from "../themes/registry";
 
-interface Props { language?: "en" | "zh-CN"; switchTarget?: string; }
-const { language = "en", switchTarget } = Astro.props;
+interface Props { language?: "en" | "zh-CN"; switchTarget?: string; lowercaseBrand?: boolean; }
+const { language = "en", switchTarget, lowercaseBrand = false } = Astro.props;
+const brand = lowercaseBrand ? siteConfig.site.shortName.toLowerCase() : siteConfig.site.shortName;
 const isZh = language === "zh-CN";
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const chineseLinks = [{ label: "首页", href: "/zh" }, { label: "文章", href: "/zh/#latest" }, { label: "英文专题", href: "/topics" }, { label: "关于", href: "/about" }];
@@ -19,9 +20,9 @@ const darkThemeColor = activeTheme.themeColors.dark;
 
 <header class="site-header" lang={language} dir={directionForLanguage(language)}>
   <div class="page-shell header-inner">
-    <a class="brand" href={isZh ? "/zh" : "/"} aria-label={isZh ? "ASHFOG 中文首页" : `${siteConfig.site.name} home`}>
+    <a class="brand" href={isZh ? "/zh" : "/"} aria-label={isZh ? `${brand} 中文首页` : `${brand} home`}>
       <SiteMark />
-      <span>{siteConfig.site.shortName}</span>
+      <span>{brand}</span>
       {siteConfig.site.headerLabel && <em>{isZh ? "中文" : siteConfig.site.headerLabel}</em>}
     </a>
 

@@ -14,19 +14,24 @@ const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.t
    <div class="result" data-pick aria-live="polite">{!entries.length && (zh?"书架还空着。":"The shelf is empty for now.")}</div>
    <ul hidden>{entries.map(e=><li><a data-pick-option href={e.href}>{e.title}</a></li>)}</ul>
   </article>
-  <article class="cab-card spark">
-   <div class="cab-top"><span class="cab-badge" aria-hidden="true">✣</span><span>{zh?"无计时小游戏":"SLOW MODE MINI GAME"}</span></div>
-   <h3>{zh?"捕捉萤火":"Catch the firefly"}</h3><p>{zh?"点亮着的格子。它每次都会换个地方。":"Tap the glowing tile. The firefly hops each time."}</p>
+  <article class="cab-card spark" data-firefly>
+   <div class="cab-top"><span class="cab-badge" aria-hidden="true">✣</span><span>{zh?"15 秒挑战":"15-SECOND CHALLENGE"}</span></div>
+   <h3>{zh?"捕捉萤火":"Catch the firefly"}</h3><p>{zh?"15 秒内点亮着的格子。点错扣 1 秒。":"Tap the glowing tile in 15 seconds. A miss costs one second."}</p>
+   <div class="spark-clock"><span data-clock role="timer" aria-live="off">15.0 s</span><progress data-countdown value="15" max="15" aria-label={zh?"剩余时间":"Time remaining"}></progress></div>
    <div class="spark-board" aria-label={zh?"萤火虫棋盘":"Firefly board"}>
-     {Array.from({length:6},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit={i===0?"true":"false"} aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}><span aria-hidden="true">✦</span></button>)}
+     {Array.from({length:6},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit="false" disabled aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}><span aria-hidden="true">✦</span></button>)}
    </div>
-   <div class="spark-footer"><div class="result" role="status" data-score></div><button class="quiet" type="button" data-reset>{zh?"重置":"Reset"}</button></div>
+   <div class="spark-footer"><div class="result" data-score>{zh?"本局 0 · 最佳 0":"Score 0 · Best 0"}</div><button class="cab-action spark-start" type="button" data-start disabled>{zh?"开始":"Start"}</button></div>
+   <div class="sr" data-game-status role="status"></div>
   </article>
-  <article class="cab-card notes">
-   <div class="cab-top"><span class="cab-badge" aria-hidden="true">✎</span><span>{zh?"只有你能看到":"FOR YOUR EYES ONLY"}</span></div>
-   <h3>{zh?"口袋便笺":"Pocket note"}</h3><p>{zh?"随手记一句。只留在这个浏览器，不上传。":"Jot down a stray thought. It stays in this browser."}</p>
-   <label><span class="sr">{zh?"我的便笺":"My pocket note"}</span><textarea data-note maxlength="360" rows="2" placeholder={zh?"刚刚想到……":"I just thought of…"}></textarea></label>
-   <div class="result" role="status" data-save></div>
+  <article class="cab-card lamps" data-lamps data-solved="false">
+   <div class="cab-top"><span class="cab-badge" aria-hidden="true">▦</span><span>{zh?"九格谜题":"NINE-TILE PUZZLE"}</span></div>
+   <h3>{zh?"雾灯阵":"Fog lights"}</h3><p>{zh?"点一盏会一起翻转它和上下左右的灯。让九盏全亮。":"Tap a lamp to flip it and its neighbors above, below, left and right. Light all nine."}</p>
+   <div class="lamp-board" aria-label={zh?"九盏雾灯":"Nine fog lamps"}>
+     {Array.from({length:9},(_,i)=><button class="lamp-cell" type="button" data-lamp={i} aria-pressed="false" aria-label={zh?`灯 ${i+1}`:`Lamp ${i+1}`} disabled><span aria-hidden="true">◈</span></button>)}
+   </div>
+   <div class="result lamp-result" role="status" data-lamp-score></div>
+   <div class="lamp-actions"><button class="cab-action puzzle-new" type="button" data-lamp-new disabled>{zh?"换一关":"New puzzle"}</button><button class="puzzle-hint" type="button" data-lamp-hint disabled>{zh?"给个提示":"Hint"}</button></div>
   </article>
  </div>
 </section>
@@ -45,31 +50,143 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
     const link=document.createElement("a");link.href=list[previous].href;link.textContent=list[previous].textContent;
     result.replaceChildren(link);
   });
+  const game=root.querySelector<HTMLElement>("[data-firefly]");
   const cells=[...root.querySelectorAll<HTMLButtonElement>("[data-cell]")];
+  const start=root.querySelector<HTMLButtonElement>("[data-start]");
   const score=root.querySelector<HTMLElement>("[data-score]");
-  let total=Math.max(0,Math.min(9999,Number.parseInt(get("firefly"),10)||0));
-  let target=0;
-  const draw=()=>{
-    cells.forEach((c,i)=>{
-      c.dataset.lit=String(i===target);
-      c.setAttribute("aria-label",zh?(i===target?`捕捉萤火，格子 ${i+1}`:`空格 ${i+1}`):(i===target?`Catch firefly, tile ${i+1}`:`Empty tile ${i+1}`));
-    });
-    if(score)score.textContent=zh?`已捕捉 ${total} 只`:`${total} caught`;
+  const clock=root.querySelector<HTMLElement>("[data-clock]");
+  const meter=root.querySelector<HTMLProgressElement>("[data-countdown]");
+  const status=root.querySelector<HTMLElement>("[data-game-status]");
+  const roundMillis=15000;
+  let total=0;
+  let best=Math.max(0,Math.min(9999,Number.parseInt(get("firefly-best-v2"),10)||0));
+  let target=-1;
+  let deadline=0;
+  let active=false;
+  let ended=false;
+  let ticker:number|undefined;
+  const drawScore=()=>{
+    if(score) score.textContent=zh?(ended?`结束 · 抓到 ${total} 只 · 最佳 ${best}`:`本局 ${total} · 最佳 ${best}`):(ended?`Time's up · ${total} caught · Best ${best}`:`Score ${total} · Best ${best}`);
   };
-  draw();
-  cells.forEach((c,i)=>c.addEventListener("click",()=>{
-    if(i!==target){if(score)score.textContent=zh?"试试亮着的格子。":"Try the glowing tile.";return;}
-    total=Math.min(9999,total+1); put("firefly",String(total));
+  const drawBoard=()=>{
+    cells.forEach((c,i)=>{
+      const lit=active&&i===target;
+      c.disabled=!active;
+      c.dataset.lit=String(lit);
+      c.setAttribute("aria-label",zh?(lit?`捕捉萤火，格子 ${i+1}`:`空格 ${i+1}`):(lit?`Catch firefly, tile ${i+1}`:`Empty tile ${i+1}`));
+    });
+  };
+  const drawClock=(milliseconds:number)=>{
+    const seconds=Math.ceil(Math.max(0,milliseconds)/100)/10;
+    if(clock) { clock.textContent=`${seconds.toFixed(1)} s`; clock.dataset.urgent=String(active&&seconds<=3); }
+    if(meter) meter.value=Math.min(seconds,15);
+  };
+  const finish=()=>{
+    if(!active)return;
+    const hadFocus=game?.contains(document.activeElement);
+    active=false;ended=true;target=-1;
+    window.clearInterval(ticker);
+    if(total>best){best=total;put("firefly-best-v2",String(best));}
+    drawClock(0);drawBoard();drawScore();
+    if(status)status.textContent=zh?`时间到，抓到 ${total} 只，最高 ${best} 只。`:`Time's up. ${total} caught. Best ${best}.`;
+    if(start){start.disabled=false;start.textContent=zh?"再来一局":"Play again";if(hadFocus)start.focus({preventScroll:true});}
+  };
+  const tick=()=>{
+    if(!active)return;
+    const remaining=deadline-performance.now();
+    if(remaining<=0){finish();return;}
+    drawClock(remaining);
+  };
+  const hit=(i:number,keyboard=false)=>{
+    if(!active)return;
+    if(performance.now()>=deadline){finish();return;}
+    if(i!==target){
+      deadline-=1000;tick();
+      if(active && status)status.textContent=zh?"点错，扣 1 秒。":"Miss. One second lost.";
+      return;
+    }
+    total++;
     target=(target+1+Math.floor(Math.random()*(cells.length-1)))%cells.length;
-    draw();
-  }));
-  root.querySelector("[data-reset]")?.addEventListener("click",()=>{total=0;target=0;put("firefly","0");draw()});
-  const note=root.querySelector<HTMLTextAreaElement>("[data-note]");
-  const save=root.querySelector<HTMLElement>("[data-save]");
-  if(note){note.value=get("note");let timer:number|undefined;note.addEventListener("input",()=>{
-    const ok=put("note",note.value);window.clearTimeout(timer);
-    timer=window.setTimeout(()=>{if(save)save.textContent=ok?(zh?"已保存到此浏览器":"Saved in this browser"):(zh?"浏览器未允许保存":"Browser storage unavailable")},250);
-  })}
+    drawBoard();drawScore();
+    if(keyboard)cells[target].focus({preventScroll:true});
+  };
+  drawBoard();drawScore();drawClock(roundMillis);
+  if(start && cells.length>1){
+    start.disabled=false;
+    start.addEventListener("click",event=>{
+      if(active)return;
+      total=0;ended=false;active=true;
+      target=Math.floor(Math.random()*cells.length);
+      deadline=performance.now()+roundMillis;
+      start.disabled=true;
+      if(status)status.textContent=zh?"开始，15 秒。":"Round started. 15 seconds.";
+      drawBoard();drawScore();tick();
+      if(event.detail===0)cells[target].focus({preventScroll:true});
+      ticker=window.setInterval(tick,80);
+    });
+    cells.forEach((c,i)=>c.addEventListener("click",e=>hit(i,e.detail===0)));
+    game?.addEventListener("keydown",event=>{
+      if(!active||event.repeat||!/^\d$/.test(event.key))return;
+      const index=Number(event.key)-1;
+      if(index<0||index>=cells.length)return;
+      event.preventDefault();hit(index,true);
+    });
+  }
+  const lamps=root.querySelector<HTMLElement>("[data-lamps]");
+  const switches=[...root.querySelectorAll<HTMLButtonElement>("[data-lamp]")];
+  const lampStatus=root.querySelector<HTMLElement>("[data-lamp-score]");
+  const newPuzzle=root.querySelector<HTMLButtonElement>("[data-lamp-new]");
+  const hint=root.querySelector<HTMLButtonElement>("[data-lamp-hint]");
+  if(lamps && switches.length===9 && newPuzzle && hint){
+    const full=0b111111111;
+    const movesFor=switches.map((_,i)=>{
+      const row=Math.floor(i/3),col=i%3;
+      let mask=1<<i;
+      if(row>0)mask|=1<<(i-3);
+      if(row<2)mask|=1<<(i+3);
+      if(col>0)mask|=1<<(i-1);
+      if(col<2)mask|=1<<(i+1);
+      return mask;
+    });
+    const bitCount=(n:number)=>n.toString(2).replace(/0/g,"").length;
+    const outcomes=Array.from({length:512},(_,combo)=>movesFor.reduce((value,mask,i)=>combo&(1<<i)?value^mask:value,0));
+    let board=full,turns=0,tip=-1,last=full;
+    const redraw=()=>{
+      const solved=board===full;
+      lamps.dataset.solved=String(solved);
+      switches.forEach((c,i)=>{
+        const lit=Boolean(board&(1<<i));
+        c.dataset.lit=String(lit);c.dataset.hint=String(i===tip);
+        c.setAttribute("aria-pressed",String(lit));
+        c.setAttribute("aria-label",zh?`灯 ${i+1}，${lit?"亮":"灭"}${i===tip?"，提示":""}`:`Lamp ${i+1}, ${lit?"lit":"unlit"}${i===tip?", hint":""}`);
+        c.disabled=solved;
+      });
+      hint.disabled=solved;
+      if(lampStatus){
+        lampStatus.textContent=solved?(zh?`九盏全亮！用了 ${turns} 步。`:`All nine lit in ${turns} moves!`):
+          (zh?`${bitCount(board)}/9 亮 · ${turns} 步${tip>=0?` · 试试第 ${tip+1} 盏`:""}`:`${bitCount(board)}/9 lit · ${turns} moves${tip>=0?` · Try lamp ${tip+1}`:""}`);
+      }
+    };
+    const deals=outcomes.filter((outcome,combo)=>outcome!==0 && bitCount(combo)===3);
+    function deal(){
+      const fresh=deals.filter(n=>(full^n)!==last);
+      board=full^fresh[Math.floor(Math.random()*fresh.length)];
+      last=board;turns=0;tip=-1;redraw();
+    }
+    switches.forEach((c,i)=>c.addEventListener("click",()=>{
+      if(board===full)return;
+      board^=movesFor[i];turns++;tip=-1;redraw();
+      if(board===full) newPuzzle.focus({preventScroll:true});
+    }));
+    hint.addEventListener("click",()=>{
+      let best=0,minimum=10;
+      for(let combo=1;combo<512;combo++){
+        if((board^outcomes[combo])===full && bitCount(combo)<minimum){best=combo;minimum=bitCount(combo);}
+      }
+      tip=switches.findIndex((_,i)=>Boolean(best&(1<<i)));redraw();
+    });
+    newPuzzle.disabled=false;newPuzzle.addEventListener("click",deal);deal();
+  }
 }
 </script>
 <style>
@@ -77,16 +194,20 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
 header{margin-bottom:24px}.pocket h2{margin:5px 0 0;font:800 clamp(2.2rem,5vw,4.4rem)/1 var(--font-sans);letter-spacing:-.055em}
 .cabinet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .cab-card{--tile:#dbfa65;display:flex;flex-direction:column;min-height:285px;min-width:0;padding:clamp(17px,2.2vw,30px);border:1px solid var(--line-strong);border-radius:19px;background:color-mix(in srgb,var(--tile) 9%,var(--surface));box-shadow:4px 5px 0 var(--line)}
-.spark{--tile:#c6aefd}.notes{--tile:#ffaa85}
+.spark{--tile:#c6aefd}.lamps{--tile:#ffaa85}
 .cab-top{display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--muted);font:650 .72rem/1.3 ui-monospace,monospace;letter-spacing:.045em}
 .cab-badge{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:var(--tile);color:#151124;font-size:26px;line-height:1}
 h3{font-size:1.35rem;line-height:1.1;margin:18px 0 7px;letter-spacing:-.025em}
 p{margin:0 0 17px;color:var(--muted);line-height:1.45}
 button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;padding:6px 18px;border:0;border-radius:50px;background:var(--tile);color:#151124;font-weight:800}.cab-action:disabled{cursor:default;opacity:.55}.cab-action:not(:disabled):hover{filter:brightness(1.12)}
 .result{padding-top:7px;min-height:30px;font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}.result :global(a){color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.22em}
-textarea{display:block;width:100%;min-height:60px;resize:vertical;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.lamp-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;max-width:240px}
+.lamp-cell{min-height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--faint);font-size:1.2rem}
+.lamp-cell[data-lit=true]{background:#ffaa85;color:#241525;box-shadow:0 0 10px #ffaa8555;border-color:#ffaa85}.lamp-cell[data-hint=true]{outline:2px dashed var(--accent);outline-offset:2px}.lamp-cell:disabled{cursor:default}
+.lamp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.puzzle-new{min-height:42px;padding-inline:12px}.puzzle-hint{min-height:42px;padding-inline:8px;border:1px solid var(--line-strong);border-radius:30px;background:transparent;color:var(--ink)}.puzzle-hint:disabled{opacity:.5;cursor:default}
+.lamps[data-solved=true] .lamp-result{color:var(--accent);font-weight:750}
 .spark-board{display:grid;grid-template-columns:repeat(6,minmax(32px,1fr));gap:4px}.spark-cell{min-height:42px;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--muted)}.spark-cell span{visibility:hidden}.spark-cell[data-lit=true]{background:var(--tile);color:#1b1429;box-shadow:0 0 12px #b399fc78}.spark-cell[data-lit=true] span{visibility:visible}.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.quiet{min-height:42px;padding:0 5px;border:0;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.spark-clock{display:flex;align-items:center;gap:8px;margin:0 0 8px}.spark-clock span{font:750 .85rem/1.25 var(--play-mono);min-width:6ch;font-variant-numeric:tabular-nums}.spark-clock span[data-urgent="true"]{color:var(--play-coral,var(--accent))}.spark-clock progress{flex:1;min-width:44px;height:7px;accent-color:var(--accent)}.spark-cell:disabled{cursor:default;opacity:.6}.spark-start{min-height:42px;padding-inline:11px;flex-shrink:0;margin-top:3px}.spark-footer .result{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 @media(max-width:870px){.spark-board{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:690px){.cabinet{grid-template-columns:1fr}.cab-card{min-height:0}.spark-board{grid-template-columns:repeat(6,1fr)}}

@@ -10,12 +10,13 @@ const isHorizon = siteConfig.theme.id === "ashfog-horizon";
 ---
 
 <BaseLayout
-  title={`About ${siteConfig.site.name}`}
-  description={isPlayroom ? "What belongs in the ASHFOG Playroom, a personal site for everyday stories and odd little discoveries." : siteConfig.site.description}
+  lowercaseBrand={isPlayroom}
+  title={isPlayroom ? "About ashfog" : `About ${siteConfig.site.name}`}
+  description={isPlayroom ? "What belongs in the ashfog Playroom, a personal site for everyday stories and odd little discoveries." : siteConfig.site.description}
   image={isPlayroom ? "/images/themes/playroom/about-clubhouse-1536.webp" : isHorizon ? "/images/themes/horizon/reading-window-1024.webp" : pageImage?.largeSrc}
   pageType="AboutPage"
   languageOptions={isPlayroom ? [{ language: "en", path: "/about" }, { language: "zh-CN", path: "/zh/about" }] : []}
-  breadcrumbs={[{ name: siteConfig.site.name, path: "/" }, { name: "About", path: "/about" }]}
+  breadcrumbs={[{ name: isPlayroom ? "ashfog" : siteConfig.site.name, path: "/" }, { name: "About", path: "/about" }]}
 >
   {isPlayroom ? <AboutPlayroom /> : <section class="about page-shell">
     <header>
