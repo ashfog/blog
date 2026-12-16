@@ -16,7 +16,7 @@ const groups = [
 const groupFor = (c: string) => groups.find(x => (x.match as readonly string[]).includes(c))?.id ?? "ideas";
 const zhLabels: Record<string,string> = { life:"日常", places:"地方", food:"吃喝", ideas:"想法", models:"模型", agents:"智能体", "open-source":"开源", "developer-tools":"开发工具", infrastructure:"基础设施", research:"研究", hardware:"硬件", security:"安全", policy:"政策", web:"网络", media:"媒体", culture:"文化", community:"社区" };
 const shelf = zh ? articles : articles.slice(0,12);
-const allLinks = articles.map(a=>({title:a.data.title,href:href(a)}));
+const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArticleHeroImage(a)}));
 ---
 <div class="play-home page-shell" data-play-home data-lang={language}>
   <section class="play-hero" aria-labelledby="play-title">

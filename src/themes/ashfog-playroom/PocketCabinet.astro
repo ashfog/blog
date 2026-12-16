@@ -1,5 +1,7 @@
 ---
-interface Props { language?: "en" | "zh-CN"; randomEntries?: {title:string;href:string}[] }
+import type { LibraryImage } from "../../lib/images";
+
+interface Props { language?: "en" | "zh-CN"; randomEntries?: {title:string;href:string;cover?:LibraryImage}[] }
 const {language="en",randomEntries=[]}=Astro.props;
 const zh=language==="zh-CN";
 const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.test(x.href));
@@ -12,14 +14,21 @@ const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.t
    <h3>{zh?"随机传送门":"Story roulette"}</h3><p>{zh?"翻到哪篇算哪篇。不喜欢？再摇一次。":"Get a random story. Not your mood? Roll again."}</p>
    <button class="cab-action" type="button" data-spin disabled={!entries.length}>{zh?"抽一篇":"Surprise me"}</button>
    <div class="result" data-pick aria-live="polite">{!entries.length && (zh?"书架还空着。":"The shelf is empty for now.")}</div>
-   <ul hidden>{entries.map(e=><li><a data-pick-option href={e.href}>{e.title}</a></li>)}</ul>
+   {entries.map(e=>(
+     <template data-pick-option>
+       <a class="picked-story" href={e.href}>
+         <span>{e.title}</span>
+         {e.cover && <img class="picked-cover" src={e.cover.src} srcset={e.cover.srcset} sizes="(max-width: 690px) 85vw, 30vw" width={e.cover.width} height={e.cover.height} alt="" decoding="async" />}
+       </a>
+     </template>
+   ))}
   </article>
   <article class="cab-card spark" data-firefly>
    <div class="cab-top"><span class="cab-badge" aria-hidden="true">✣</span><span>{zh?"15 秒挑战":"15-SECOND CHALLENGE"}</span></div>
    <h3>{zh?"捕捉萤火":"Catch the firefly"}</h3><p>{zh?"15 秒内点亮着的格子。点错扣 1 秒。":"Tap the glowing tile in 15 seconds. A miss costs one second."}</p>
    <div class="spark-clock"><span data-clock role="timer" aria-live="off">15.0 s</span><progress data-countdown value="15" max="15" aria-label={zh?"剩余时间":"Time remaining"}></progress></div>
    <div class="spark-board" aria-label={zh?"萤火虫棋盘":"Firefly board"}>
-     {Array.from({length:6},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit="false" disabled aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}><span aria-hidden="true">✦</span></button>)}
+     {Array.from({length:9},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit="false" disabled aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}><span aria-hidden="true">✦</span></button>)}
    </div>
    <div class="spark-footer"><div class="result" data-score>{zh?"本局 0 · 最佳 0":"Score 0 · Best 0"}</div><button class="cab-action spark-start" type="button" data-start disabled>{zh?"开始":"Start"}</button></div>
    <div class="sr" data-game-status role="status"></div>
@@ -40,15 +49,14 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
   const zh=root.dataset.zh==="true";
   const get=(k:string)=>{try{return localStorage.getItem("ashfog-pocket-"+k)||""}catch{return ""}};
   const put=(k:string,v:string)=>{try{localStorage.setItem("ashfog-pocket-"+k,v); return true}catch{return false}};
-  const list=[...root.querySelectorAll<HTMLAnchorElement>("[data-pick-option]")];
+  const list=[...root.querySelectorAll<HTMLTemplateElement>("[data-pick-option]")];
   const result=root.querySelector<HTMLElement>("[data-pick]");
   let previous=-1;
   root.querySelector("[data-spin]")?.addEventListener("click",()=>{
     if(!list.length||!result)return;
     const choices=list.map((_,i)=>i).filter(i=>list.length===1||i!==previous);
     previous=choices[Math.floor(Math.random()*choices.length)];
-    const link=document.createElement("a");link.href=list[previous].href;link.textContent=list[previous].textContent;
-    result.replaceChildren(link);
+    result.replaceChildren(list[previous].content.cloneNode(true));
   });
   const game=root.querySelector<HTMLElement>("[data-firefly]");
   const cells=[...root.querySelectorAll<HTMLButtonElement>("[data-cell]")];
@@ -201,14 +209,17 @@ h3{font-size:1.35rem;line-height:1.1;margin:18px 0 7px;letter-spacing:-.025em}
 p{margin:0 0 17px;color:var(--muted);line-height:1.45}
 button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;padding:6px 18px;border:0;border-radius:50px;background:var(--tile);color:#151124;font-weight:800}.cab-action:disabled{cursor:default;opacity:.55}.cab-action:not(:disabled):hover{filter:brightness(1.12)}
 .result{padding-top:7px;min-height:30px;font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}.result :global(a){color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.22em}
-.lamp-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;max-width:240px}
+.picked-story{display:grid;gap:10px;justify-items:start;font-weight:700}
+.picked-cover{display:block;width:100%;aspect-ratio:3/2;height:auto;object-fit:cover;border-radius:12px;background:var(--bg);transition:filter .18s ease}
+.picked-story:hover .picked-cover{filter:brightness(1.12)}
+.lamp-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;width:min(100%,240px);margin:auto auto 0}
+.lamp-result{text-align:center}.lamp-actions{justify-content:center;margin-bottom:auto}
 .lamp-cell{min-height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--faint);font-size:1.2rem}
 .lamp-cell[data-lit=true]{background:#ffaa85;color:#241525;box-shadow:0 0 10px #ffaa8555;border-color:#ffaa85}.lamp-cell[data-hint=true]{outline:2px dashed var(--accent);outline-offset:2px}.lamp-cell:disabled{cursor:default}
 .lamp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.puzzle-new{min-height:42px;padding-inline:12px}.puzzle-hint{min-height:42px;padding-inline:8px;border:1px solid var(--line-strong);border-radius:30px;background:transparent;color:var(--ink)}.puzzle-hint:disabled{opacity:.5;cursor:default}
 .lamps[data-solved=true] .lamp-result{color:var(--accent);font-weight:750}
-.spark-board{display:grid;grid-template-columns:repeat(6,minmax(32px,1fr));gap:4px}.spark-cell{min-height:42px;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--muted)}.spark-cell span{visibility:hidden}.spark-cell[data-lit=true]{background:var(--tile);color:#1b1429;box-shadow:0 0 12px #b399fc78}.spark-cell[data-lit=true] span{visibility:visible}.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.spark-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:4px}.spark-cell{min-height:46px;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--muted)}.spark-cell span{visibility:hidden}.spark-cell[data-lit=true]{background:var(--tile);color:#1b1429;box-shadow:0 0 12px #b399fc78}.spark-cell[data-lit=true] span{visibility:visible}.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .spark-clock{display:flex;align-items:center;gap:8px;margin:0 0 8px}.spark-clock span{font:750 .85rem/1.25 var(--play-mono);min-width:6ch;font-variant-numeric:tabular-nums}.spark-clock span[data-urgent="true"]{color:var(--play-coral,var(--accent))}.spark-clock progress{flex:1;min-width:44px;height:7px;accent-color:var(--accent)}.spark-cell:disabled{cursor:default;opacity:.6}.spark-start{min-height:42px;padding-inline:11px;flex-shrink:0;margin-top:3px}.spark-footer .result{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media(max-width:870px){.spark-board{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:690px){.cabinet{grid-template-columns:1fr}.cab-card{min-height:0}.spark-board{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:690px){.cabinet{grid-template-columns:1fr}.cab-card{min-height:0}}
 </style>
