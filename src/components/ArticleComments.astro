@@ -1,0 +1,98 @@
+---
+interface Props {
+  discussionPath: string;
+  isZh: boolean;
+}
+const { discussionPath, isZh } = Astro.props;
+const input = process.env.PUBLIC_TWIKOO_ORIGIN?.trim();
+let origin: string | undefined;
+if (input) {
+  const url = new URL(input);
+  if (url.protocol !== "https:" || url.origin !== input) {
+    throw new Error("PUBLIC_TWIKOO_ORIGIN must be an HTTPS origin without a trailing slash.");
+  }
+  origin = url.origin;
+}
+---
+{origin && (
+  <section id="comments" class="article-comments page-shell" aria-labelledby="comments-title"
+    data-article-comments data-origin={origin} data-discussion-path={discussionPath} data-lang={isZh ? "zh-CN" : "en"}
+    data-loading={isZh ? "正在打开留言区…" : "Opening the discussion…"}
+    data-error={isZh ? "暂时无法载入留言。请稍后再试。" : "Comments couldn't load. Please try again."}
+    data-pagefind-ignore="all">
+    <div class="comment-panel">
+      <span class="comment-label">ASHFOG / {isZh ? "读者来信" : "READER NOTES"}</span>
+      <h2 id="comments-title">{isZh ? "雾里留言" : "Leave a Note"}</h2>
+      <p>{isZh ? "中英文版共用这个讨论区。留言经审核后公开。" : "Both editions share this discussion. Notes are reviewed before they appear."}</p>
+      <button type="button" data-open-comments aria-controls="twikoo-article">
+        {isZh ? "打开留言区" : "Open comments"}
+      </button>
+      <p role="status" data-comment-status></p>
+      <div id="twikoo-article"></div>
+    </div>
+  </section>
+)}
+
+<script>
+  type Twikoo = { init(options: { envId: string; el: string; path: string; lang: string }): void | Promise<void> };
+  const win = window as Window & { twikoo?: Twikoo };
+  let client: Promise<Twikoo> | undefined;
+
+  function loadClient() {
+    if (win.twikoo) return Promise.resolve(win.twikoo);
+    return client ??= new Promise<Twikoo>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "/vendor/twikoo/twikoo.min.js";
+      script.onload = () => {
+        if (win.twikoo) resolve(win.twikoo);
+        else reject(new Error("Twikoo did not initialize."));
+      };
+      script.onerror = () => reject(new Error("Twikoo did not load."));
+      document.head.append(script);
+    }).catch((error: unknown) => {
+      client = undefined;
+      throw error;
+    });
+  }
+
+  const section = document.querySelector<HTMLElement>("[data-article-comments]");
+  const button = section?.querySelector<HTMLButtonElement>("[data-open-comments]");
+  const status = section?.querySelector<HTMLElement>("[data-comment-status]");
+  const mount = section?.querySelector<HTMLElement>("#twikoo-article");
+  if (section && button && status && mount) {
+    const { origin, discussionPath, lang, loading, error } = section.dataset;
+    if (origin && discussionPath && lang) {
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        status.textContent = loading ?? "";
+        mount.setAttribute("aria-busy", "true");
+        try {
+          const twikoo = await loadClient();
+          await twikoo.init({ envId: origin, el: "#twikoo-article", path: discussionPath, lang });
+          button.hidden = true;
+          status.textContent = "";
+        } catch {
+          status.textContent = error ?? "";
+          button.disabled = false;
+        } finally {
+          mount.removeAttribute("aria-busy");
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .article-comments{margin-block:clamp(3rem,7vw,7rem);scroll-margin-top:8rem}
+  .comment-panel{max-width:880px;margin-inline:auto;padding:clamp(1.25rem,4vw,3rem);border:1px solid var(--line-strong);border-radius:20px;background:var(--surface);color:var(--ink)}
+  .comment-label{font:700 .78rem/1.4 var(--font-sans);letter-spacing:.1em;color:var(--accent)}
+  h2{margin:.45rem 0;font-size:clamp(1.8rem,4vw,3.15rem);letter-spacing:-.045em}
+  p{margin:.5rem 0 1rem;color:var(--muted)}
+  p:empty{display:none}
+  button{min-height:44px;padding:.45rem .9rem;border:1px solid var(--line-strong);border-radius:100px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{cursor:wait}
+  #twikoo-article{overflow-wrap:anywhere}
+  #twikoo-article :global(.tk-content){color:var(--ink)}
+  #twikoo-article :global(.tk-meta){color:var(--muted)}
+</style>

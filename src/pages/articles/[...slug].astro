@@ -1,5 +1,6 @@
 ---
 import { render } from "astro:content";
+import ArticleComments from "../../components/ArticleComments.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
 import { describeArticleCard, CARD_WIDTH, CARD_HEIGHT } from "../../lib/article-card";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -145,6 +146,9 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
       <div>{article.data.tags.map((tag) => <a class="tag" href={`${isZh && siteConfig.theme.id === "ashfog-playroom" && article.data.translationOf ? "/zh" : ""}/topics/${tag}`}>{tag}</a>)}</div>
     </footer>
   </article>
+  {process.env.PUBLIC_TWIKOO_ORIGIN?.trim() && (
+    <ArticleComments discussionPath={`/articles/${article.data.translationOf ?? slug}/`} isZh={isZh} />
+  )}
 </BaseLayout>
 
 <style>

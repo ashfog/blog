@@ -68,3 +68,5 @@ Indexable HTML uses the same trailing-slash address in links, canonicals, langua
 A GitHub commit is not confirmation of a live deploy. After the production build, check the affected public pages, both language links and artwork for paired releases, the relevant homepage or shelf and RSS feeds. Search indexing by third-party engines is separate; the site exposes [its sitemap index](https://ashfog.com/sitemap-index.xml).
 
 For a fork or reuse, replace the original brand assets and check rights for the material you keep. Public visibility is not a general reuse license.
+
+[Cloudflare analytics and article comments](docs/cloudflare-analytics-comments.md)

@@ -15,8 +15,9 @@
     "build:config": "node scripts/validate-site-config.mjs",
     "build:workbench": "node scripts/validate-workbench.mjs",
     "build:articles": "node scripts/validate-articles.mjs",
-    "build": "pnpm run build:config && pnpm run build:workbench && pnpm run build:articles && pnpm run build:astro && pnpm run build:article-links && pnpm run build:search && pnpm run build:seo",
-    "preview": "astro preview"
+    "build": "pnpm run build:config && pnpm run build:workbench && pnpm run build:articles && pnpm run build:astro && pnpm run build:comments && pnpm run build:article-links && pnpm run build:search && pnpm run build:seo",
+    "preview": "astro preview",
+    "build:comments": "node scripts/copy-twikoo-client.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
@@ -27,6 +28,7 @@
     "pagefind": "^1.5.2",
     "remark-parse": "11.0.0",
     "sharp": "0.35.3",
+    "twikoo": "2.0.20",
     "unified": "11.0.5",
     "unist-util-visit": "5.1.0"
   }

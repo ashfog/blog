@@ -31,3 +31,5 @@ pnpm run preview
 原创封面放在 `public/images/articles/<slug>/` 下，使用 1536×1024 的 `cover.webp` 和 768×512 的 `cover-768.webp`，两种语言分别填写替代文字。完整约定见 [发布指南](SKILL.md)。
 
 Cloudflare Pages 从 GitHub 的 `main` 构建，命令为 `pnpm run build`，产物目录为 `dist/`。合入后检查线上双语文章、封面和订阅源。单篇候选分支只适用于明确要求的单文件 Markdown 变更，不用于双语带图发布。
+
+[Cloudflare 访客统计与文章留言](docs/cloudflare-analytics-comments.md)
