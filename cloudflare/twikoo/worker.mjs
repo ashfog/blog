@@ -18,6 +18,10 @@ const ownerSettings = Object.freeze({
   LIMIT_PER_MINUTE: "5",
 });
 
+function md5(value) {
+  return createHash("md5").update(value, "utf8").digest("hex");
+}
+
 async function configuration(db) {
   // A new database does not yet have Twikoo's config table.
   return await db.prepare('SELECT value FROM "config" LIMIT 1').first("value");
@@ -28,12 +32,16 @@ function applyOwnerSettings(config, resetPassword) {
   if (!config.ASHFOG_MODERATION_POLICY) {
     updated = { ...updated, AKISMET_KEY: "", ASHFOG_MODERATION_POLICY: "direct-v1" };
   }
-  // Only a Cloudflare runtime secret can request this one-time owner recovery.
-  // A database marker prevents the reset secret from undoing later password changes.
-  if (!config.ASHFOG_ADMIN_RESET_V1 && typeof resetPassword === "string"
+  // The Twikoo client sends md5(password); the server hashes it again.
+  // Recover only from a dashboard secret. Repair the earlier single-hash
+  // reset only when the stored verifier still matches that exact secret.
+  if (!config.ASHFOG_ADMIN_RESET_V2 && typeof resetPassword === "string"
       && resetPassword.length >= 16 && resetPassword.length <= 256 && resetPassword.trim()) {
-    updated = { ...updated, ADMIN_PASS: createHash("md5").update(resetPassword).digest("hex"),
-      ASHFOG_ADMIN_RESET_V1: true };
+    const clientDigest = md5(resetPassword);
+    if (!config.ASHFOG_ADMIN_RESET_V1 || config.ADMIN_PASS === clientDigest) {
+      updated = { ...updated, ADMIN_PASS: md5(clientDigest),
+        ASHFOG_ADMIN_RESET_V1: true, ASHFOG_ADMIN_RESET_V2: true };
+    }
   }
   return updated;
 }
@@ -59,7 +67,7 @@ async function requireOwner(env) {
   // Never expose upstream first-run SET_PASSWORD to public traffic. Only
   // an owner with dashboard write access can supply this temporary secret.
   if (typeof env.TWIKOO_OWNER_PASSWORD !== "string" || env.TWIKOO_OWNER_PASSWORD.length < 24) return false;
-  const hash = createHash("md5").update(env.TWIKOO_OWNER_PASSWORD).digest("hex");
+  const hash = md5(md5(env.TWIKOO_OWNER_PASSWORD));
   const initial = JSON.stringify({ ...ownerSettings, ADMIN_PASS: hash });
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS "config" ("value" TEXT NOT NULL DEFAULT \'\')'),
