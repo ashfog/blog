@@ -23,6 +23,21 @@ async function configuration(db) {
   return await db.prepare('SELECT value FROM "config" LIMIT 1').first("value");
 }
 
+function applyOwnerSettings(config, resetPassword) {
+  let updated = config;
+  if (!config.ASHFOG_MODERATION_POLICY) {
+    updated = { ...updated, AKISMET_KEY: "", ASHFOG_MODERATION_POLICY: "direct-v1" };
+  }
+  // Only a Cloudflare runtime secret can request this one-time owner recovery.
+  // A database marker prevents the reset secret from undoing later password changes.
+  if (!config.ASHFOG_ADMIN_RESET_V1 && typeof resetPassword === "string"
+      && resetPassword.length >= 16 && resetPassword.length <= 256 && resetPassword.trim()) {
+    updated = { ...updated, ADMIN_PASS: createHash("md5").update(resetPassword).digest("hex"),
+      ASHFOG_ADMIN_RESET_V1: true };
+  }
+  return updated;
+}
+
 async function requireOwner(env) {
   const db = env.DB;
   try {
@@ -30,11 +45,10 @@ async function requireOwner(env) {
     if (existing) {
       if (!ready(existing)) return false;
       const config = JSON.parse(existing);
-      if (!config.ASHFOG_MODERATION_POLICY) {
-        // Apply the owner's switch once; after this marker, manual moderation
-        // can be turned on again without being undone by future deployments.
+      const updated = applyOwnerSettings(config, env.TWIKOO_RESET_PASSWORD);
+      if (updated !== config) {
         await db.prepare('UPDATE "config" SET value = ? WHERE value = ?')
-          .bind(JSON.stringify({ ...config, AKISMET_KEY: "", ASHFOG_MODERATION_POLICY: "direct-v1" }), existing).run();
+          .bind(JSON.stringify(updated), existing).run();
       }
       return true;
     }
