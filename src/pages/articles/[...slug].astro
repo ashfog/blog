@@ -1,5 +1,7 @@
 ---
 import { render } from "astro:content";
+import ArticleShare from "../../components/ArticleShare.astro";
+import { describeArticleCard, CARD_WIDTH, CARD_HEIGHT } from "../../lib/article-card";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
   articleReadingMinutes,
@@ -10,7 +12,7 @@ import {
 } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
 import { articleCategoryLabel } from "../../lib/categories";
-import { directionForLanguage, siteConfig } from "../../config/site";
+import { directionForLanguage, pageUrl, siteConfig, siteUrl } from "../../config/site";
 
 export async function getStaticPaths() {
   const articles = await getArticles(true);
@@ -64,6 +66,8 @@ const languageOptions = counterpartPath ? [
 const categoryDisplay = articleCategoryLabel(article.data.category, isZh);
 const publishedAt = article.data.publishedAt.toISOString();
 const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOString();
+const card = describeArticleCard(article).url;
+const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image?.alt ?? ""}` : `ASHFOG share card: ${article.data.title}. ${image?.alt ?? ""}`;
 ---
 
 <BaseLayout
@@ -73,6 +77,7 @@ const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOStr
   image={image?.largeSrc}
   assetImage={image}
   imageAlt={image?.alt}
+  socialImage={{ src: card, alt: cardAlt, width: CARD_WIDTH, height: CARD_HEIGHT }}
   languageOptions={languageOptions}
   type="article"
   breadcrumbs={[
@@ -101,6 +106,7 @@ const modifiedAt = (article.data.updatedAt ?? article.data.publishedAt).toISOStr
         <span>{articleReadingMinutes(article)}{isZh ? " 分钟阅读" : " min read"}</span>
         <span>{isZh ? "作者：" : "By "}{siteConfig.publisher.displayName}</span>
       </div>
+      <ArticleShare url={pageUrl(`/articles/${slug}`, Astro.site ?? siteUrl).href} title={article.data.title} card={card} alt={cardAlt} isZh={isZh} />
     </header>
 
     {image && (

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { fileURLToPath } from "node:url";
 import { getArticleProseHtml, getHtmlAttribute, isExternalHttpHref } from "./lib/external-article-links.mjs";
 
@@ -187,6 +188,7 @@ if (siteConfig.theme.id === "ashfog-playroom") {
 // The sitemap must enumerate exactly the live indexable HTML routes, not redirects,
 // helper pages or thin archives kept only for readers.
 const indexablePages = new Map();
+const shareImages = new Set();
 const internalRoutes = new Set(htmlFiles.map((file) => htmlRoute(dist, file)).filter(Boolean));
 const canonicalLinks = (html, rel) => [...html.matchAll(/<link\b[^>]*>/giu)]
   .map(([tag]) => tag).filter((tag) => getHtmlAttribute(tag, "rel") === rel);
@@ -208,6 +210,23 @@ for (const file of htmlFiles) {
   if (siteConfig.theme.id === "ashfog-playroom") {
     const image = getHtmlAttribute(findMeta(html, "property", "og:image") ?? "", "content");
     assert.ok(image && new URL(image).protocol === "https:", `${route}: HTTPS social image`);
+  }
+  if (/^\/articles\/[a-z0-9-]+\/$/u.test(route)) {
+    const meta = (name, key = "property") => getHtmlAttribute(findMeta(html, key, name) ?? "", "content");
+    const image = new URL(meta("og:image"));
+    assert.equal(image.origin, siteOrigin, `${route}: self-hosted share card`);
+    assert.match(image.pathname, /^\/share-cards\/[a-z0-9-]+-[a-f0-9]{12}\.jpg$/u);
+    assert.ok(!shareImages.has(image.href), `${route}: every edition has its own share image`);
+    shareImages.add(image.href);
+    assert.equal(meta("twitter:card", "name"), "summary_large_image");
+    assert.equal(meta("twitter:image", "name"), image.href);
+    assert.ok(meta("og:image:alt"), `${route}: card alt text`);
+    assert.equal(meta("og:image:type"), "image/jpeg");
+    const card = await readFile(path.join(dist, image.pathname.slice(1)));
+    const { format, width, height } = await sharp(card).metadata();
+    assert.deepEqual([format, width, height], ["jpeg", 1200, 600]);
+    assert.ok(card.byteLength < 500_000, `${route}: share card must stay below 500 KB`);
+    assert.ok(html.includes(`data-preview="${image.pathname}"`), `${route}: sharing panel matches metadata`);
   }
   const alts = new Map(canonicalLinks(html, "alternate").filter((tag) => getHtmlAttribute(tag, "hreflang"))
     .map((tag) => [getHtmlAttribute(tag, "hreflang"), getHtmlAttribute(tag, "href")]));
@@ -237,4 +256,5 @@ for (const [url, { alts, lang }] of indexablePages) {
 assert.match(sitemapRows, /<lastmod>\d{4}-\d{2}-\d{2}/u, "sitemap includes actual article modification dates");
 console.log(`Canonical URLs validated: ${indexablePages.size} indexable pages, sitemap, and reciprocal language URLs.`);
 
+console.log(`Article sharing validated: ${shareImages.size} unique large JPEG cards and matched previews.`);
 console.log(`SEO validation passed: ${htmlFiles.length} HTML pages, article schema, RSS, robots, and sitemap.`);

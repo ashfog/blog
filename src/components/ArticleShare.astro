@@ -1,0 +1,128 @@
+---
+interface Props {
+  url: string;
+  title: string;
+  card: string;
+  alt: string;
+  isZh: boolean;
+}
+const { url, title, card, alt, isZh } = Astro.props;
+const x = new URL("https://x.com/intent/tweet");
+x.searchParams.set("url", url);
+x.searchParams.set("text", title);
+const copy = isZh ? "复制链接" : "Copy link";
+const download = isZh ? "下载卡片" : "Download card";
+const share = isZh ? "分享文章" : "Share article";
+---
+<ashfog-article-share class="share" data-title={title} data-copied={isZh ? "已复制链接" : "Link copied"} data-manual={isZh ? "链接已选中，可手动复制。" : "Link selected. Copy it to share."}>
+  <button class="share-trigger" type="button" aria-haspopup="dialog" hidden data-trigger>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
+    {share}
+  </button>
+  <noscript><a href={x.href} target="_blank" rel="noopener noreferrer">{isZh ? "分享到 X" : "Share on X"}</a> · <a href={card} download>{download}</a></noscript>
+
+  <dialog class="share-dialog" aria-labelledby="article-share-title">
+    <div class="share-head">
+      <div><span class="share-label">ASHFOG / SHARE</span><h2 id="article-share-title">{share}</h2></div>
+      <form method="dialog"><button type="submit" class="share-close" aria-label={isZh ? "关闭" : "Close"} autofocus><span aria-hidden="true">×</span></button></form>
+    </div>
+    <img class="share-preview" data-preview={card} width="1200" height="600" alt={alt} decoding="async" />
+    <div class="share-actions">
+      <a class="share-primary" href={x.href} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> {isZh ? "分享到 X" : "Share on X"}</a>
+      <button type="button" data-copy>{copy}</button>
+      <a href={card} download>{download} <span aria-hidden="true">↓</span></a>
+      <button type="button" data-native hidden>{isZh ? "更多分享方式" : "More options"}</button>
+    </div>
+    <input type="url" data-url value={url} aria-label={isZh ? "文章链接" : "Article link"} readonly hidden />
+    <p class="share-status" role="status" data-status></p>
+  </dialog>
+</ashfog-article-share>
+
+<script>
+  class ArticleShare extends HTMLElement {
+    connectedCallback() {
+      if (this.dataset.ready) return;
+      const trigger = this.querySelector<HTMLButtonElement>("[data-trigger]");
+      const dialog = this.querySelector<HTMLDialogElement>("dialog");
+      const preview = this.querySelector<HTMLImageElement>("[data-preview]");
+      const input = this.querySelector<HTMLInputElement>("[data-url]");
+      const status = this.querySelector<HTMLElement>("[data-status]");
+      const native = this.querySelector<HTMLButtonElement>("[data-native]");
+      if (!trigger || !dialog || !preview || !input || !status || typeof dialog.showModal !== "function") return;
+      this.dataset.ready = "true";
+      trigger.hidden = false;
+      trigger.addEventListener("click", () => {
+        if (!preview.src && preview.dataset.preview) preview.src = preview.dataset.preview;
+        status.textContent = "";
+        input.hidden = true;
+        dialog.showModal();
+      });
+      dialog.addEventListener("close", () => trigger.focus());
+      dialog.addEventListener("click", (event) => {
+        if (event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+      });
+      this.querySelector("[data-copy]")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(input.value);
+          status.textContent = this.dataset.copied ?? "";
+        } catch {
+          input.hidden = false;
+          input.focus();
+          input.select();
+          status.textContent = this.dataset.manual ?? "";
+        }
+      });
+      if (native && typeof navigator.share === "function") {
+        const data = { title: this.dataset.title, url: input.value };
+        if (!navigator.canShare || navigator.canShare(data)) {
+          native.hidden = false;
+          native.addEventListener("click", async () => {
+            try { await navigator.share(data); } catch (error) {
+              if (error instanceof DOMException && error.name === "AbortError") return;
+              input.hidden = false; input.focus(); input.select();
+              status.textContent = this.dataset.manual ?? "";
+            }
+          });
+        }
+      }
+    }
+  }
+  if (!customElements.get("ashfog-article-share")) customElements.define("ashfog-article-share", ArticleShare);
+</script>
+
+<style>
+  .share { display: block; margin-top: 18px; }
+  .share [hidden] { display: none !important; }
+  .share-trigger {
+    display: inline-flex; align-items: center; gap: .55rem; min-height: 44px;
+    border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 16px;
+    background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 660; cursor: pointer;
+  }
+  .share-trigger:hover { border-color: var(--accent); }
+  .share-trigger svg { color: var(--accent); }
+  .share-dialog {
+    width: min(675px, calc(100% - 28px)); max-height: calc(100dvh - 28px); margin: auto;
+    padding: clamp(16px, 3vw, 28px); border: 1px solid #66496f; border-radius: 20px;
+    background: linear-gradient(142deg, #21172b, #120e1a 65%); color: #faeddf; box-shadow: 0 24px 95px #08050dd9;
+  }
+  .share-dialog::backdrop { background: #0c0812b8; backdrop-filter: blur(5px); }
+  .share-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 16px; }
+  .share-label { color: #d8ee85; letter-spacing: .16em; font-size: .64rem; font-weight: 740; }
+  .share-head h2 { margin: .2rem 0 0; color: inherit; font-size: clamp(1.35rem, 4vw, 2rem); letter-spacing: -.034em; }
+  .share-close { width: 44px; height: 44px; border: 1px solid #725a78; border-radius: 50%; background: transparent; color: inherit; font-size: 25px; cursor: pointer; }
+  .share-preview { display: block; width: 100%; height: auto; aspect-ratio: 2; border: 1px solid #66496f; border-radius: 10px; color: inherit; background: #25192d; }
+  .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .share-actions > * {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem; flex: 1 0 auto;
+    min-height: 44px; padding: 8px 14px; border: 1px solid #725a78; border-radius: 9px;
+    background: #2a1d34; color: #faeddf; text-decoration: none; font: inherit; font-size: .85rem; font-weight: 690; cursor: pointer;
+  }
+  .share-actions > *:hover, .share-close:hover { border-color: #dbfa65; }
+  .share-actions .share-primary { background: #efb67b; color: #21152b; border-color: #efb67b; }
+  .share-dialog :focus-visible { outline: 2px solid #dbfa65; outline-offset: 3px; }
+  .share-dialog input { width: 100%; min-height: 44px; margin-top: 10px; padding: 8px; border: 1px solid #725a78; border-radius: 8px; background: #2a1d34; color: #faeddf; }
+  .share-status { margin: 0; color: #d8ee85; font-size: .82rem; }
+  .share-status:not(:empty) { margin-top: 10px; }
+</style>

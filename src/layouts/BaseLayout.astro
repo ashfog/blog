@@ -13,6 +13,7 @@ interface Props {
   language?: string;
   image?: string;
   imageAlt?: string;
+  socialImage?: { src: string; alt: string; width: number; height: number };
   languageOptions?: Array<{ language: "en" | "zh-CN"; path: string }>;
   assetImage?: { width: number; height: number };
   type?: "website" | "article";
@@ -38,6 +39,7 @@ const {
   language = siteConfig.site.language,
   image,
   imageAlt,
+  socialImage,
   languageOptions = [],
   assetImage,
   type = "website",
@@ -54,7 +56,10 @@ const fullTitle = title.toLocaleLowerCase(siteConfig.site.locale).includes(siteC
   ? title
   : `${title} — ${brandName}`;
 const imageUrl = image ? new URL(image, site).href : undefined;
-const imageMimeType = imageUrl
+const socialSrc = socialImage ? new URL(socialImage.src, site).href : imageUrl;
+const socialAlt = socialImage?.alt ?? imageAlt;
+const socialDimensions = socialImage ?? assetImage;
+const imageMimeType = socialSrc
   ? ({
       ".avif": "image/avif",
       ".gif": "image/gif",
@@ -62,7 +67,7 @@ const imageMimeType = imageUrl
       ".jpg": "image/jpeg",
       ".png": "image/png",
       ".webp": "image/webp"
-    } as Record<string, string>)[new URL(imageUrl).pathname.match(/\.[a-z0-9]+$/i)?.[0]?.toLowerCase() ?? ""]
+    } as Record<string, string>)[new URL(socialSrc).pathname.match(/\.[a-z0-9]+$/i)?.[0]?.toLowerCase() ?? ""]
   : undefined;
 const publisherId = new URL("/#publisher", site).href;
 const websiteId = new URL("/#website", site).href;
@@ -197,16 +202,16 @@ const jsonLd = JSON.stringify({
     )}
     {article?.section && <meta property="article:section" content={article.section} />}
     {article?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
-    <meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
+    <meta name="twitter:card" content={socialSrc ? "summary_large_image" : "summary"} />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    {imageUrl && <meta property="og:image" content={imageUrl} />}
-    {imageUrl && <meta property="og:image:width" content={String(assetImage?.width ?? 1536)} />}
-    {imageUrl && <meta property="og:image:height" content={String(assetImage?.height ?? 1024)} />}
-    {imageUrl && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
-    {imageUrl && imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
+    {socialSrc && <meta property="og:image" content={socialSrc} />}
+    {socialSrc && <meta property="og:image:width" content={String(socialDimensions?.width ?? 1536)} />}
+    {socialSrc && <meta property="og:image:height" content={String(socialDimensions?.height ?? 1024)} />}
+    {socialSrc && socialAlt && <meta property="og:image:alt" content={socialAlt} />}
+    {socialSrc && socialAlt && <meta name="twitter:image:alt" content={socialAlt} />}
     {imageMimeType && <meta property="og:image:type" content={imageMimeType} />}
-    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
+    {socialSrc && <meta name="twitter:image" content={socialSrc} />}
     <script type="application/ld+json" set:html={jsonLd}></script>
     <script is:inline define:vars={{ colorModeStorageKey, defaultColorMode, lightThemeColor, darkThemeColor }}>
       const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
