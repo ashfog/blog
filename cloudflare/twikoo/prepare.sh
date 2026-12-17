@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+export MONGOMS_DISABLE_POSTINSTALL=1
 case "$(node -p 'process.versions.node.split(".")[0]')" in
   2[6-9]|[3-9][0-9]) ;;
   *) echo 'Use Node.js 26 or newer to build the Twikoo Worker.' >&2; exit 1 ;;

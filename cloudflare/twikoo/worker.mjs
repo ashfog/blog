@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 import twikoo from "./upstream/index.js";
+import { retrySeconds } from "./quota.mjs";
+import { meteredD1, meterScope } from "./metered-d1.mjs";
+export { CommentQuota } from "./quota.mjs";
 
 const ownerSettings = Object.freeze({
   SITE_NAME: "ASHFOG",
   SITE_URL: "https://ashfog.com",
-  AKISMET_KEY: "MANUAL_REVIEW",
+  AKISMET_KEY: "",
+  ASHFOG_MODERATION_POLICY: "direct-v1",
   DISPLAYED_FIELDS: "nick,mail",
   REQUIRED_FIELDS: "nick",
   SHOW_REGION: "false",
@@ -23,7 +27,17 @@ async function requireOwner(env) {
   const db = env.DB;
   try {
     const existing = await configuration(db);
-    if (existing) return ready(existing);
+    if (existing) {
+      if (!ready(existing)) return false;
+      const config = JSON.parse(existing);
+      if (!config.ASHFOG_MODERATION_POLICY) {
+        // Apply the owner's switch once; after this marker, manual moderation
+        // can be turned on again without being undone by future deployments.
+        await db.prepare('UPDATE "config" SET value = ? WHERE value = ?')
+          .bind(JSON.stringify({ ...config, AKISMET_KEY: "", ASHFOG_MODERATION_POLICY: "direct-v1" }), existing).run();
+      }
+      return true;
+    }
   } catch (error) {
     if (!String(error).includes("no such table")) throw error;
   }
@@ -44,20 +58,110 @@ function ready(value) {
   if (!value) return false;
   const config = JSON.parse(value);
   return typeof config.ADMIN_PASS === "string" && !!config.ADMIN_PASS
-    && config.AKISMET_KEY === "MANUAL_REVIEW" && config.SHOW_REGION === "false"
+    && config.SHOW_REGION === "false"
     && config.REQUIRED_FIELDS === "nick" && !config.IMAGE_CDN;
+}
+
+const payloadBytes = 24_576;
+const pause = "留言暂时关闭，请稍后再试。 / Comments are paused. Please try again later.";
+
+function reply(env, status, message, retry) {
+  const headers = {
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": env.SITE_ORIGIN,
+    "Vary": "Origin",
+  };
+  if (retry) headers["Retry-After"] = String(retry);
+  return Response.json({ code: 1000, message }, { status, headers });
+}
+
+async function parseEvent(request) {
+  const maximum = Number(request.headers.get("Content-Length"));
+  if (maximum > payloadBytes) return { error: 413 };
+  const stream = request.clone().body?.getReader();
+  if (!stream) return { error: 400 };
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let json = "";
+  while (true) {
+    const { value, done } = await stream.read();
+    if (done) break;
+    bytes += value.length;
+    if (bytes > payloadBytes) { void stream.cancel(); return { error: 413 }; }
+    json += decoder.decode(value, { stream: true });
+  }
+  try {
+    const event = JSON.parse(json + decoder.decode()).event;
+    return typeof event === "string" ? { event } : { error: 400 };
+  } catch { return { error: 400 }; }
+}
+
+function internal(stub, path, payload) {
+  return stub.fetch("https://budget.internal/" + path, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export default {
   async fetch(request, env, ctx) {
-    const requestOrigin = request.headers.get("Origin");
-    if (requestOrigin && requestOrigin !== env.SITE_ORIGIN) return new Response(null, { status: 403 });
-    if (!await requireOwner(env)) {
-      return new Response("Comments are not available.", {
-        status: 503,
-        headers: { "Cache-Control": "no-store" },
-      });
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== env.SITE_ORIGIN) return new Response(null, { status: 403 });
+    if (request.method === "OPTIONS") {
+      if (origin !== env.SITE_ORIGIN) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "Access-Control-Allow-Origin": env.SITE_ORIGIN,
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin",
+      } });
     }
-    return await twikoo.fetch(request, env, ctx);
+    if (request.method !== "GET" && request.method !== "POST") return new Response(null, { status: 405 });
+    if (request.method === "POST" && origin !== env.SITE_ORIGIN) return new Response(null, { status: 403 });
+
+    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    try {
+      if (!(await env.IP_REQUESTS.limit({ key: ip })).success) return reply(env, 429, pause, 60);
+      let posting = false;
+      if (request.method === "POST") {
+        const parsed = await parseEvent(request);
+        if (parsed.error) return reply(env, parsed.error, "Invalid comment request.");
+        posting = parsed.event === "COMMENT_SUBMIT";
+        if (posting && !(await env.IP_SUBMISSIONS.limit({ key: ip })).success) {
+          return reply(env, 429, pause, 60);
+        }
+      }
+
+      const gate = env.COMMENT_QUOTA.get(env.COMMENT_QUOTA.idFromName("ashfog"));
+      const opened = await internal(gate, "admit", { posting });
+      if (!opened.ok) return reply(env, 503, pause, 60);
+      const admitted = await opened.json();
+      if (!admitted.ok) return reply(env, 429, pause, admitted.retryAfter);
+
+      const meter = { reads: 0, writes: 0, size: 0, exhausted: false };
+      const pending = [];
+      const scopedCtx = new Proxy(ctx, { get(target, key) {
+        if (key === "waitUntil") return (promise) => pending.push(promise);
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      } });
+      const metered = { ...env, DB: meteredD1(env.DB) };
+      let response;
+      try {
+        response = await meterScope.run(meter, async () => {
+          if (!await requireOwner(metered)) return reply(env, 503, pause, 60);
+          return twikoo.fetch(request, metered, scopedCtx);
+        });
+      } finally {
+        ctx.waitUntil(Promise.allSettled(pending)
+          .then(() => internal(gate, "settle", { day: admitted.day, ...meter }))
+          .catch(() => { /* Leave the reservation in place if reconciliation failed. */ }));
+      }
+      return meter.exhausted ? reply(env, 429, pause, retrySeconds()) : response;
+    } catch {
+      // A missing or unhealthy budget service must not leave the database exposed.
+      return reply(env, 503, pause, 60);
+    }
   },
 };

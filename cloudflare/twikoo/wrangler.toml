@@ -19,3 +19,21 @@ database_id = "cbdc0b96-b3dd-4b7c-be87-2734cae24156"
 [[routes]]
 pattern = "comments.ashfog.com"
 custom_domain = true
+
+[[durable_objects.bindings]]
+name = "COMMENT_QUOTA"
+class_name = "CommentQuota"
+
+[[migrations]]
+tag = "quota-v1"
+new_sqlite_classes = ["CommentQuota"]
+
+[[ratelimits]]
+name = "IP_REQUESTS"
+namespace_id = "687201"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "IP_SUBMISSIONS"
+namespace_id = "687202"
+simple = { limit = 3, period = 60 }
