@@ -13,6 +13,21 @@ x.searchParams.set("text", title);
 const copy = isZh ? "复制链接" : "Copy link";
 const download = isZh ? "下载卡片" : "Download card";
 const share = isZh ? "分享文章" : "Share article";
+const more = isZh ? "更多平台" : "More platforms";
+const articleCard = new URL(card, url).href;
+// Direct share intents only. No social widgets, trackers, login or automatic posting.
+const platforms = [
+  { id: "threads", title: "Threads", symbol: "@", color: "#f3e7f7", base: "https://www.threads.com/intent/post", params: { url, text: title } },
+  { id: "facebook", title: "Facebook", symbol: "f", color: "#a7c8ff", base: "https://www.facebook.com/sharer/sharer.php", params: { u: url } },
+  { id: "weibo", title: isZh ? "微博" : "Weibo", symbol: "微", color: "#ffc08b", base: "https://service.weibo.com/share/share.php", params: { url, title, pic: articleCard } },
+  { id: "whatsapp", title: "WhatsApp", symbol: "wa", color: "#abf1ba", base: "https://wa.me/", params: { text: `${title}\n${url}` } },
+  { id: "telegram", title: "Telegram", symbol: "tg", color: "#9edcfa", base: "https://t.me/share/url", params: { url, text: title } },
+  { id: "linkedin", title: "LinkedIn", symbol: "in", color: "#a1d0ff", base: "https://www.linkedin.com/sharing/share-offsite/", params: { url } }
+].map(({ base, params, ...platform }) => {
+  const href = new URL(base);
+  for (const [key, value] of Object.entries(params)) if (value !== undefined) href.searchParams.set(key, value);
+  return { ...platform, href: href.href };
+});
 ---
 <ashfog-article-share class="share" data-title={title} data-copied={isZh ? "已复制链接" : "Link copied"} data-manual={isZh ? "链接已选中，可手动复制。" : "Link selected. Copy it to share."}>
   <button class="share-trigger" type="button" aria-haspopup="dialog" hidden data-trigger>
@@ -31,8 +46,19 @@ const share = isZh ? "分享文章" : "Share article";
       <a class="share-primary" href={x.href} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> {isZh ? "分享到 X" : "Share on X"}</a>
       <button type="button" data-copy>{copy}</button>
       <a href={card} download>{download} <span aria-hidden="true">↓</span></a>
-      <button type="button" data-native hidden>{isZh ? "更多分享方式" : "More options"}</button>
+      <button type="button" data-native hidden>{isZh ? "系统分享" : "System share"}</button>
     </div>
+    <details class="share-more">
+      <summary><span>{more}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul class="share-platforms">
+        {platforms.map((platform) => (
+          <li><a href={platform.href} target="_blank" rel="noopener noreferrer" data-share-platform={platform.id} style={`--platform-tint: ${platform.color}`}>
+            <span class="platform-monogram" aria-hidden="true">{platform.symbol}</span><span>{platform.title}</span><span class="platform-arrow" aria-hidden="true">↗</span>
+          </a></li>
+        ))}
+      </ul>
+      {isZh && <p class="share-hint">微信好友或朋友圈：复制链接后在微信里粘贴，也可以发送下载的卡片。</p>}
+    </details>
     <input type="url" data-url value={url} aria-label={isZh ? "文章链接" : "Article link"} readonly hidden />
     <p class="share-status" role="status" data-status></p>
   </dialog>
@@ -48,6 +74,7 @@ const share = isZh ? "分享文章" : "Share article";
       const input = this.querySelector<HTMLInputElement>("[data-url]");
       const status = this.querySelector<HTMLElement>("[data-status]");
       const native = this.querySelector<HTMLButtonElement>("[data-native]");
+      const more = this.querySelector<HTMLDetailsElement>(".share-more");
       if (!trigger || !dialog || !preview || !input || !status || typeof dialog.showModal !== "function") return;
       this.dataset.ready = "true";
       trigger.hidden = false;
@@ -55,6 +82,7 @@ const share = isZh ? "分享文章" : "Share article";
         if (!preview.src && preview.dataset.preview) preview.src = preview.dataset.preview;
         status.textContent = "";
         input.hidden = true;
+        if (more) more.open = false;
         dialog.showModal();
       });
       dialog.addEventListener("close", () => trigger.focus());
@@ -122,6 +150,31 @@ const share = isZh ? "分享文章" : "Share article";
   .share-actions > *:hover, .share-close:hover { border-color: #dbfa65; }
   .share-actions .share-primary { background: #efb67b; color: #21152b; border-color: #efb67b; }
   .share-dialog :focus-visible { outline: 2px solid #dbfa65; outline-offset: 3px; }
+  .share-more { margin-top: 11px; }
+  .share-more summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 44px; padding: 7px 12px; list-style: none; border-block: 1px solid #533e5f;
+    color: #e9d8e8; font-size: .83rem; font-weight: 660; cursor: pointer;
+  }
+  .share-more summary::-webkit-details-marker { display: none; }
+  .share-more summary:hover { color: #dbfa65; }
+  .share-more[open] summary svg { transform: rotate(180deg); }
+  .share-platforms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .share-platforms li { margin: 0; min-width: 0; }
+  .share-platforms a {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    min-height: 45px; padding: 5px 8px; border: 1px solid #644c6c; border-radius: 9px;
+    background: #241a30; color: #faeddf; font-size: .78rem; font-weight: 660; text-decoration: none;
+  }
+  .share-platforms a:hover { border-color: var(--platform-tint); }
+  .platform-monogram {
+    display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px;
+    background: #342840; color: var(--platform-tint); font-weight: 780; letter-spacing: -.035em;
+  }
+  .platform-arrow { color: var(--platform-tint); opacity: .75; }
+  .share-hint { margin: 10px 0 0; color: #cfb8cd; font-size: .75rem; line-height: 1.5; }
+  @media (max-width: 540px) { .share-platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 355px) { .platform-arrow { display: none; } .share-platforms a { grid-template-columns: auto minmax(0, 1fr); } }
   .share-dialog input { width: 100%; min-height: 44px; margin-top: 10px; padding: 8px; border: 1px solid #725a78; border-radius: 8px; background: #2a1d34; color: #faeddf; }
   .share-status { margin: 0; color: #d8ee85; font-size: .82rem; }
   .share-status:not(:empty) { margin-top: 10px; }
