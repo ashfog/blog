@@ -12,9 +12,9 @@ const categories = [...new Set(articles.map((article) => article.data.category))
 const [lead] = articles;
 const cover = lead ? getArticleHeroImage(lead) : undefined;
 ---
-<BaseLayout title={isPlayroom ? "ASHFOG 雾里游乐场" : "ASHFOG 中文 · 独立技术刊物"}
+<BaseLayout title={isPlayroom ? "ASHFOG 雾里游乐场 · 日常杂志" : "ASHFOG 中文 · 独立技术刊物"}
   description={isPlayroom ? (siteConfig.playroomChinese?.description ?? siteConfig.site.description) : "ASHFOG 中文版。独立报道值得关注的技术、开源项目、智能体工作流，以及它们如何改变我们的工作。"}
-  language="zh-CN" pageType="CollectionPage" image={cover?.largeSrc ?? getPageImage("home")?.largeSrc}
+  language="zh-CN" pageType="CollectionPage" image={isPlayroom ? "/images/themes/playroom/story-machine-1536.webp" : cover?.largeSrc ?? getPageImage("home")?.largeSrc}
   languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}>
   {isPlayroom ? <PlayroomHome articles={articles} language="zh-CN" /> : <div class="page-shell ember-home zh-home">
     <section class="ember-intro" aria-labelledby="zh-masthead">

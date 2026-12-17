@@ -4,6 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getArticleProseHtml, getHtmlAttribute, isExternalHttpHref } from "./lib/external-article-links.mjs";
 
+import { findMeta, htmlRoute, normalizePageAnchors } from "./lib/production-seo.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const siteConfig = JSON.parse(await readFile(path.join(root, "site.config.json"), "utf8"));
@@ -180,5 +182,59 @@ if (siteConfig.theme.id === "ashfog-playroom") {
   }
 }
 
+
+
+// The sitemap must enumerate exactly the live indexable HTML routes, not redirects,
+// helper pages or thin archives kept only for readers.
+const indexablePages = new Map();
+const internalRoutes = new Set(htmlFiles.map((file) => htmlRoute(dist, file)).filter(Boolean));
+const canonicalLinks = (html, rel) => [...html.matchAll(/<link\b[^>]*>/giu)]
+  .map(([tag]) => tag).filter((tag) => getHtmlAttribute(tag, "rel") === rel);
+for (const file of htmlFiles) {
+  const html = await readFile(file, "utf8");
+  const route = htmlRoute(dist, file);
+  assert.equal(normalizePageAnchors(html, internalRoutes, siteOrigin), html, `${file}: off-canonical internal page link`);
+  if (!route) continue;
+  const robotsTag = findMeta(html, "name", "robots");
+  const robots = robotsTag && getHtmlAttribute(robotsTag, "content");
+  if (!robots?.split(",").map((value) => value.trim()).includes("index")) continue;
+  const expected = new URL(route, siteOrigin).href;
+  const canonical = canonicalLinks(html, "canonical");
+  assert.equal(canonical.length, 1, `${route}: one canonical URL`);
+  assert.equal(getHtmlAttribute(canonical[0], "href"), expected, `${route}: canonical is the directory URL`);
+  assert.equal(getHtmlAttribute(findMeta(html, "property", "og:url") ?? "", "content"), expected, `${route}: share URL agrees`);
+  const title = html.match(/<title>([^<]+)<\/title>/iu)?.[1];
+  assert.ok(title, `${route}: non-empty title`);
+  if (siteConfig.theme.id === "ashfog-playroom") {
+    const image = getHtmlAttribute(findMeta(html, "property", "og:image") ?? "", "content");
+    assert.ok(image && new URL(image).protocol === "https:", `${route}: HTTPS social image`);
+  }
+  const alts = new Map(canonicalLinks(html, "alternate").filter((tag) => getHtmlAttribute(tag, "hreflang"))
+    .map((tag) => [getHtmlAttribute(tag, "hreflang"), getHtmlAttribute(tag, "href")]));
+  const lang = html.match(/<html lang="([^"]+)"/u)?.[1];
+  indexablePages.set(expected, { alts, lang, title });
+}
+const sitemapFiles = (await readdir(dist)).filter((file) => /^sitemap-\d+\.xml$/u.test(file));
+const sitemapRows = (await Promise.all(sitemapFiles.map((file) => read(file)))).join("");
+const sitemapUrls = [...sitemapRows.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
+assert.deepEqual(sitemapUrls.sort(), [...indexablePages.keys()].sort(), "sitemap and indexable HTML routes must match exactly");
+if (siteConfig.theme.id === "ashfog-playroom") {
+  const titles = [...indexablePages.values()].map(({ title }) => title);
+  assert.equal(new Set(titles).size, titles.length, "distinct titles for indexable Playroom pages");
+}
+for (const [url, { alts, lang }] of indexablePages) {
+  if (!alts.size) continue;
+  assert.equal(alts.get(lang), url, `${url}: localized page points to itself`);
+  for (const [language, alternate] of alts) {
+    const other = indexablePages.get(alternate);
+    assert.ok(other, `${url}: indexable language alternate ${alternate}`);
+    if (language !== "x-default") {
+      assert.equal(other.lang, language, `${url}: language of alternate`);
+      assert.equal(other.alts.get(lang), url, `${url}: alternate links back`);
+    }
+  }
+}
+assert.match(sitemapRows, /<lastmod>\d{4}-\d{2}-\d{2}/u, "sitemap includes actual article modification dates");
+console.log(`Canonical URLs validated: ${indexablePages.size} indexable pages, sitemap, and reciprocal language URLs.`);
 
 console.log(`SEO validation passed: ${htmlFiles.length} HTML pages, article schema, RSS, robots, and sitemap.`);

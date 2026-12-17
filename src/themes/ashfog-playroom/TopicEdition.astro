@@ -1,17 +1,18 @@
 ---
 import { articleReadingMinutes, getArticleSlug, type ArticleEntry } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
-import { topicCount, topicLabel, topicNote } from "../../lib/playroom-topics";
+import { topicCount } from "../../lib/playroom-topics";
+import { getTopicEditorial } from "../../lib/topic-editorial";
 interface Props { topic: string; articles: ArticleEntry[]; language: "en" | "zh-CN" }
 const { topic, articles, language } = Astro.props;
 const zh = language === "zh-CN";
-const label = topicLabel(topic,zh);
+const { label, intro } = getTopicEditorial(topic, articles, zh);
 ---
 <section class="page-shell topic-edition" aria-labelledby="edition-title">
   <header>
     <nav aria-label={zh?"专题导航":"Topic navigation"}><a href={zh?"/zh/topics":"/topics"}>{zh?"所有专题":"All topics"}</a><span>{topicCount(articles.length,zh)}</span></nav>
     <h1 id="edition-title">{label}</h1>
-    {topicNote(topic,zh) && <p>{topicNote(topic,zh)}</p>}
+    <p>{intro}</p>
   </header>
   <div class="edition-shelf">
     {articles.map(article=>{

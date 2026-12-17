@@ -1,31 +1,37 @@
 ---
 import TopicEdition from "../../themes/ashfog-playroom/TopicEdition.astro";
-import { topicLabel } from "../../lib/playroom-topics";
+import { getTopicEditorial } from "../../lib/topic-editorial";
 import ArticleCard from "../../components/ArticleCard.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { categoryLabels, getAllArticleTopics, getArticles, getArticlesByTopic, type ArticleEntry } from "../../lib/articles";
+import { getAllArticleTopics, getArticles, getArticlesByTopic, type ArticleEntry } from "../../lib/articles";
 import { siteConfig } from "../../config/site";
 
 export async function getStaticPaths() {
   const articles = await getArticles();
-  const chinese = new Set(getAllArticleTopics((await getArticles(true)).filter(a=>a.data.translationOf)));
+  const chinese = (await getArticles(true)).filter((article) => article.data.translationOf);
+  const chineseTopics = new Set(getAllArticleTopics(chinese));
+  const chineseCategories = new Set(chinese.map(({ data }) => data.category));
   return getAllArticleTopics(articles).map((topic) => ({
     params: { topic },
-    props: { topic, articles: getArticlesByTopic(articles, topic), hasChinese: chinese.has(topic) }
+    props: { topic, articles: getArticlesByTopic(articles, topic), hasChinese: chineseTopics.has(topic), chineseIndexable: chineseCategories.has(topic as ArticleEntry["data"]["category"]) }
   }));
 }
 
-interface Props { topic: string; articles: ArticleEntry[]; hasChinese: boolean; }
-const { topic, articles, hasChinese } = Astro.props;
+interface Props { topic: string; articles: ArticleEntry[]; hasChinese: boolean; chineseIndexable: boolean; }
+const { topic, articles, hasChinese, chineseIndexable } = Astro.props;
 const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
-const label = isPlayroom ? topicLabel(topic,false) : categoryLabels[topic] ?? topic.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+const editorial = getTopicEditorial(topic, articles, false);
+const label = editorial.label;
 ---
 
 <BaseLayout
-  title={label}
-  description={`${siteConfig.site.name} articles filed under ${label}.`}
+  title={`${label} Stories`}
+  description={editorial.intro}
+  image={editorial.image}
+  assetImage={editorial.assetImage}
+  noindex={!editorial.indexable}
   pageType="CollectionPage"
-  languageOptions={isPlayroom && hasChinese ? [{ language: "en", path: `/topics/${topic}` }, { language: "zh-CN", path: `/zh/topics/${topic}` }] : []}
+  languageOptions={isPlayroom && hasChinese && editorial.indexable === chineseIndexable ? [{ language: "en", path: `/topics/${topic}` }, { language: "zh-CN", path: `/zh/topics/${topic}` }] : []}
   breadcrumbs={[
     { name: siteConfig.site.name, path: "/" },
     { name: "Topics", path: "/topics" },
@@ -36,7 +42,7 @@ const label = isPlayroom ? topicLabel(topic,false) : categoryLabels[topic] ?? to
     <header>
       <div><a href="/topics">Topics</a><span>{articles.length} {articles.length === 1 ? "article" : "articles"}</span></div>
       <h1>{label}</h1>
-      <p>Focused {siteConfig.site.shortName} writing connected by this subject.</p>
+      <p>{editorial.intro}</p>
     </header>
     <div class="items">{articles.map((article) => <ArticleCard article={article} />)}</div>
   </section>}

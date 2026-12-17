@@ -71,3 +71,13 @@ export function directionForLanguage(language: string) {
     return rtlLanguages.has(language.toLowerCase().split("-")[0]) ? "rtl" : "ltr";
   }
 }
+
+
+// Cloudflare Pages serves directory HTML at its trailing-slash URL.
+export function pageUrl(value: string, origin: URL = siteUrl) {
+  const result = new URL(value, origin);
+  if (result.origin === origin.origin && !result.pathname.endsWith("/") && !/\.[a-z0-9]+$/i.test(result.pathname)) {
+    result.pathname += "/";
+  }
+  return result;
+}

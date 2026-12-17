@@ -63,6 +63,8 @@ Preview requests do not publish. For an authorized live bilingual or illustrated
 
 Cloudflare Pages uses production branch `main`, the repository root, build command `pnpm run build`, and output directory `dist`. A fork should configure its own public domain, identity, assets and links in `site.config.json` and set a supported `NODE_VERSION` and `PNPM_VERSION` in Pages. GitHub writes require repository permissions; Cloudflare deploys valid `main` updates through Git integration.
 
+Indexable HTML uses the same trailing-slash address in links, canonicals, language alternates, and the sitemap. Tag-only archives stay available to readers but are marked noindex and excluded from the sitemap; populated editorial categories stay indexable. The production build checks these invariants.
+
 A GitHub commit is not confirmation of a live deploy. After the production build, check the affected public pages, both language links and artwork for paired releases, the relevant homepage or shelf and RSS feeds. Search indexing by third-party engines is separate; the site exposes [its sitemap index](https://ashfog.com/sitemap-index.xml).
 
 For a fork or reuse, replace the original brand assets and check rights for the material you keep. Public visibility is not a general reuse license.

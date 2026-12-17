@@ -2,20 +2,23 @@
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import TopicEdition from "../../../themes/ashfog-playroom/TopicEdition.astro";
 import { getAllArticleTopics, getArticles, getArticlesByTopic, type ArticleEntry } from "../../../lib/articles";
-import { topicLabel } from "../../../lib/playroom-topics";
+import { getTopicEditorial } from "../../../lib/topic-editorial";
 
 export async function getStaticPaths() {
   const all = await getArticles(true);
-  const originals = new Set(getAllArticleTopics(all.filter(a=>!a.data.translationOf)));
+  const english = all.filter((article) => !article.data.translationOf);
+  const originals = new Set(getAllArticleTopics(english));
+  const englishCategories = new Set(english.map(({ data }) => data.category));
   const chinese = all.filter(a=>a.data.translationOf);
-  return getAllArticleTopics(chinese).map(topic=>({params:{topic}, props:{topic,articles:getArticlesByTopic(chinese,topic),hasEnglish:originals.has(topic)}}));
+  return getAllArticleTopics(chinese).map(topic=>({params:{topic}, props:{topic,articles:getArticlesByTopic(chinese,topic),hasEnglish:originals.has(topic),englishIndexable:englishCategories.has(topic as ArticleEntry["data"]["category"])}}));
 }
-interface Props {topic: string; articles: ArticleEntry[]; hasEnglish:boolean}
-const {topic,articles,hasEnglish}=Astro.props;
-const label=topicLabel(topic,true);
+interface Props {topic: string; articles: ArticleEntry[]; hasEnglish:boolean; englishIndexable:boolean}
+const {topic,articles,hasEnglish,englishIndexable}=Astro.props;
+const editorial = getTopicEditorial(topic, articles, true);
+const label = editorial.label;
 ---
-<BaseLayout title={label} description={`浏览雾里游乐场「${label}」专题中的中文文章。`} language="zh-CN" pageType="CollectionPage"
-  languageOptions={hasEnglish ? [{language:"en",path:`/topics/${topic}`},{language:"zh-CN",path:`/zh/topics/${topic}`}] : []}
+<BaseLayout title={`${label}专题`} description={editorial.intro} image={editorial.image} assetImage={editorial.assetImage} noindex={!editorial.indexable} language="zh-CN" pageType="CollectionPage"
+  languageOptions={hasEnglish && editorial.indexable === englishIndexable ? [{language:"en",path:`/topics/${topic}`},{language:"zh-CN",path:`/zh/topics/${topic}`}] : []}
   breadcrumbs={[{name:"ASHFOG",path:"/zh"},{name:"专题",path:"/zh/topics"},{name:label,path:`/zh/topics/${topic}`}]}>
   <TopicEdition topic={topic} articles={articles} language="zh-CN" />
 </BaseLayout>

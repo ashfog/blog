@@ -30,7 +30,7 @@ const isGallery = siteConfig.theme.id === "ashfog-gallery";
 ---
 
 <BaseLayout
-  title={isPlayroom ? "ASHFOG Playroom · Stay curious" : `${siteConfig.site.name} — Independent Articles`}
+  title={isPlayroom ? "ASHFOG Playroom · An Everyday Web Zine" : `${siteConfig.site.name} — Independent Articles`}
   description={siteConfig.site.description}
   languageOptions={[{ language: "en", path: "/" }, { language: "zh-CN", path: "/zh" }]}
   image={isPlayroom ? "/images/themes/playroom/story-machine-1536.webp" : isHorizon ? "/images/themes/horizon/landscape-1536.webp" : pageImage?.largeSrc}
@@ -38,7 +38,7 @@ const isGallery = siteConfig.theme.id === "ashfog-gallery";
   <script is:inline>
     try {
       if (!location.search && !location.hash && localStorage.getItem("ashfog-reader-language") === "zh-CN") {
-        location.replace("/zh");
+        location.replace("/zh/");
       }
     } catch {}
   </script>

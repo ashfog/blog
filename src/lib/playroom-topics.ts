@@ -1,6 +1,17 @@
 import { articleCategoryLabel, categoryLabels } from "./categories";
 
-const zhTags: Record<string, string> = { everyday: "生活碎片", attention: "留意" };
+const zhTags: Record<string, string> = {
+  everyday: "生活碎片",
+  attention: "留意",
+  "at-home": "在家",
+  clothes: "衣物",
+  film: "电影",
+  kitchen: "厨房",
+  making: "动手做",
+  repair: "修补",
+  "simple-recipes": "简单食谱",
+  zines: "手工小刊"
+};
 const notes: Record<string,[string,string]> = {
   life:["Small rituals, familiar streets, and things we nearly missed.","小习惯、熟悉的街道，以及那些差点错过的事。"],
   places:["Places to get lost in, or look at a second time.","值得绕路去看看，或者再看一眼的地方。"],
