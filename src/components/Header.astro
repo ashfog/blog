@@ -47,7 +47,7 @@ const darkThemeColor = activeTheme.themeColors.dark;
 
     <div class="header-actions">
       <a class="language-link" href={switchTarget ?? (isZh ? "/" : "/zh")} lang={isZh ? "en" : "zh-CN"} hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"} aria-label={isZh ? "Read in English" : "切换为中文"}>{isZh ? "EN" : "中文"}</a>
-      <a class="search-link" href={isZh ? (playroom ? "/zh/articles/#search" : "/zh/#search") : "/search"} aria-label={isZh ? "搜索中文文章" : "Search"}>
+      <a class="search-link" href={playroom ? (isZh ? "/zh/articles/#search" : "/articles/#search") : (isZh ? "/zh/#search" : "/search/")} aria-label={isZh ? "搜索中文文章" : "Search"}>
         <span aria-hidden="true">⌕</span>
         <span>{isZh ? "搜索" : "Search"}</span>
       </a>

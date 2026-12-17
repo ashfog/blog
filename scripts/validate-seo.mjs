@@ -33,6 +33,21 @@ async function read(relativePath) {
   return readFile(path.join(dist, relativePath), "utf8");
 }
 
+if (siteConfig.theme.id === "ashfog-playroom") {
+  for (const prefix of ["", "zh/"]) {
+    const destination = `/${prefix}articles/#search`;
+    const pages = await Promise.all([read(`${prefix}index.html`), read(`${prefix}articles/index.html`)]);
+    for (const html of pages) {
+      for (const landmark of ["header", "footer"]) {
+        const area = html.match(new RegExp(`<${landmark}\\b[^>]*class="site-${landmark}[^"]*"[\\s\\S]*?</${landmark}>`))?.[0] ?? "";
+        assert.ok(area.includes(`href="${destination}"`), `${landmark} search must link to ${destination}`);
+      }
+    }
+    assert.match(pages[1], /<div\b[^>]*\bid="search"[^>]*\bdata-shelf-controls(?=[\s>])/, `${destination}: missing story search controls`);
+    assert.match(pages[1], /<input\b[^>]*\bdata-shelf-query(?=[\s>])/, `${destination}: missing story search input`);
+  }
+}
+
 async function listHtml(directory = dist) {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = await Promise.all(entries.map((entry) => {
