@@ -15,6 +15,8 @@ Write at the length the idea can sustain. Short essays, annotated observations a
 
 ## Bilingual releases and artwork
 
+Use the [AshFog illustration style guide](illustration-style.md) for reference covers, prompt structure, and the distinction between generated covers and supplied figures.
+
 - Publish natural English and Simplified Chinese editions as one story. Match the facts, source basis, category, tags, publication time and cover; localize the title, description, style, examples where appropriate, and alt text.
 - Store the pair together in the UTC month of `publishedAt`; mark the Chinese file with `translationOf`. Use the configured editorial timezone for day-based planning and check for recent overlap before drafting.
 - Prefer a story-specific cover with tactile paper or screenprint character, violet dusk and warm-orange light where appropriate. Export the same composition as `cover.webp` and `cover-768.webp`. Inline art is optional and should clarify something rather than fill space. Generated art is never documentary evidence.

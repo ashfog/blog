@@ -53,6 +53,8 @@ sources:
 
 ## Cover and figures
 
+Before generating a cover, read the [AshFog illustration style guide](editorial/illustration-style.md) and use its reference images and small-card review checklist. User-supplied figures belong in the article body unless the user explicitly designates one as the cover.
+
 - Create original story-specific art in the ashfog visual family: tactile screenprint or layered paper illustration, often dusk violet and warm orange with restrained lime accents. Adapt the palette and composition to the subject; do not reuse one composition for different stories or style drawings as proof of an actual event. Generated illustrations are not documentary photos, screenshots or test results.
 - Put art in `public/images/articles/<slug>/`. Both editions point `heroImageUrl` to `/images/articles/<slug>/cover.webp` and provide localized `heroImageAlt`. Export `cover.webp` at 1536×1024 and `cover-768.webp` at 768×512 from the same original. Keep each regular image file below 1 MiB. Inline illustrations are optional; add them where they clarify the writing, for example `![Explanatory alt](/images/articles/example-story/figure-1.webp)`.
 - For an explicitly authorized exception, `heroImageUrl` and `heroImageAlt` may identify a direct HTTPS cover, or `heroImageId` can select an existing library image. Do not set both a library ID and a URL. The site also has a deterministic fallback image when no hero is specified; do not substitute this for a normal ashfog original-art release.
