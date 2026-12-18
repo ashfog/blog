@@ -9,7 +9,7 @@ tags:
   - design
 featured: false
 heroImageUrl: "/images/articles/helios-flight-522-silence-over-the-aegean/cover.webp"
-heroImageAlt: "An illustrated view through the cockpit windshield, with one pilot slumped and the other seat empty"
+heroImageAlt: "An ivory airliner above the Aegean islands, with purple paper-cut clouds and an orange horizon."
 sources:
   - title: "Hellenic Air Accident Investigation & Aviation Safety Board, Accident Report 11/2006"
     url: "https://www.faa.gov/sites/faa.gov/files/2022-11/Helios737_AccidentReport.pdf"
@@ -23,7 +23,9 @@ The opening narration of *Silence over the Aegean* starts with what pilots of th
 
 **[Watch the English-language documentary on X](https://x.com/ashfogmag/status/2133827817884541042).**
 
-*The cover is an illustrated reconstruction from the film, not an archival photograph.*
+![Illustrated view through the cockpit windows, with one figure slumped and the other seat empty](/images/articles/helios-flight-522-silence-over-the-aegean/cockpit.webp)
+
+*Cockpit reconstruction from the film. This is an illustration, not an archival photograph.*
 
 ## The warning sounded. That wasn’t enough.
 

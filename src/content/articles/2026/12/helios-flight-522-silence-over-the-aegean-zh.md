@@ -11,7 +11,7 @@ featured: false
 language: zh-CN
 translationOf: helios-flight-522-silence-over-the-aegean
 heroImageUrl: "/images/articles/helios-flight-522-silence-over-the-aegean/cover.webp"
-heroImageAlt: "驾驶舱复原插画，一人伏在仪表前，旁边的座位空着"
+heroImageAlt: "紫色剪纸云层下，一架白色客机飞过爱琴海上空，橙色暮光映在海面上。"
 sources:
   - title: "希腊航空事故调查与安全委员会：事故报告 11/2006"
     url: "https://www.faa.gov/sites/faa.gov/files/2022-11/Helios737_AccidentReport.pdf"
@@ -25,7 +25,9 @@ sources:
 
 **[在 X 上观看英文纪录片](https://x.com/ashfogmag/status/2133827817884541042)。**
 
-*封面为影片插画复原，非事故现场照片。*
+![驾驶舱外的视角：一人伏在仪表前，旁边的座位空着](/images/articles/helios-flight-522-silence-over-the-aegean/cockpit.webp)
+
+*驾驶舱画面为影片插画复原，非事故现场照片。*
 
 ## 警报响了，问题却没有说清
 
