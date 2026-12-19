@@ -3,7 +3,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import BackToTop from "../components/BackToTop.astro";
 import { colorModeStorageKey, directionForLanguage, ogLocale, pageUrl, siteConfig, siteUrl } from "../config/site";
-import { getThemeManifest } from "../themes/registry";
+import playroom from "../themes/ashfog-playroom/theme.json";
 import "../styles/global.css";
 
 interface Props {
@@ -73,11 +73,9 @@ const publisherId = new URL("/#publisher", site).href;
 const websiteId = new URL("/#website", site).href;
 const webpageId = `${canonical.href}#webpage`;
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
-const activeTheme = getThemeManifest(siteConfig.theme.id);
 const publisherType = siteConfig.publisher.type === "person" ? "Person" : "Organization";
 const defaultColorMode = siteConfig.theme.defaultColorMode;
-const lightThemeColor = activeTheme.themeColors.light;
-const darkThemeColor = activeTheme.themeColors.dark;
+const { light: lightThemeColor, dark: darkThemeColor } = playroom.themeColors;
 const documentDirection = directionForLanguage(language);
 const uiLanguage = language.toLowerCase().startsWith("zh") ? "zh-CN" : "en";
 const pairedLinks = languageOptions.length === 2 ? languageOptions : [];

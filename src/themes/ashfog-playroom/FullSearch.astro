@@ -1,0 +1,106 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { siteConfig } from "../../config/site";
+
+interface Props { language: "en" | "zh-CN" }
+const { language } = Astro.props;
+const zh = language === "zh-CN";
+const title = zh ? "全文搜索" : "Full-text search";
+const description = zh ? "在所有中文故事的标题和正文里查找关键词。" : "Search the titles and text of every story in English.";
+const shelf = zh ? "/zh/articles/#search" : "/articles/#search";
+const path = zh ? "/zh/search/" : "/search/";
+---
+<BaseLayout
+  title={title}
+  description={description}
+  language={language}
+  languageOptions={[{ language: "en", path: "/search/" }, { language: "zh-CN", path: "/zh/search/" }]}
+  breadcrumbs={[{ name: siteConfig.site.name, path: zh ? "/zh/" : "/" }, { name: title, path }]}
+  image="/images/themes/playroom/stories-shelf-1536.webp"
+  noindex
+>
+  <section class="full-search page-shell" aria-labelledby="full-search-title">
+    <header>
+      <a data-return-shelf href={shelf}>← {zh ? "返回故事书架" : "Back to the shelf"}</a>
+      <h1 id="full-search-title">{title}</h1>
+      <p>{description}</p>
+    </header>
+    <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+    <div id="search" role="search" aria-label={title}>
+      <p>{zh ? "暂时无法加载全文搜索。请先在书架上按标题或标签查找。" : "Full-text search is unavailable. Try the title or tag filters on the shelf."}</p>
+    </div>
+  </section>
+  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline>
+    // Pagefind chooses the index from the document language.
+    if (window.PagefindUI) {
+      const mount = document.getElementById("search");
+      const zh = document.documentElement.lang.startsWith("zh");
+      const initial = new URLSearchParams(location.search).get("q")?.trim();
+      const shelf = document.querySelector("[data-return-shelf]");
+      const languageLink = document.querySelector("[data-read-language]");
+      function remember(query) {
+        for (const link of [location, shelf, languageLink]) {
+          if (!link) continue;
+          const url = new URL(link.href);
+          if (query) url.searchParams.set("q", query);
+          else url.searchParams.delete("q");
+          if (link === location) {
+            if (location.href !== url.href) history.replaceState(history.state, "", url.href);
+          } else {
+            link.href = url.href;
+          }
+        }
+      }
+      mount.replaceChildren();
+      const ui = new window.PagefindUI({
+        element: mount,
+        showSubResults: true,
+        showImages: false,
+        excerptLength: 24,
+        translations: zh ? {
+          placeholder: "输入关键词，例如「客舱高度」", search_label: "搜索中文全文",
+          clear_search: "清除", load_more: "更多结果", filters_label: "筛选",
+          zero_results: "没有找到相关故事，换个词试试。", one_result: "找到 1 篇故事",
+          many_results: "找到 [COUNT] 篇故事", searching: "正在查找…"
+        } : {
+          placeholder: "Try a word or phrase…", search_label: "Search stories in English",
+          clear_search: "Clear", load_more: "More results", filters_label: "Filters",
+          zero_results: "No stories found. Try another word.", one_result: "1 story",
+          many_results: "[COUNT] stories"
+        }
+      });
+      if (initial) {
+        ui.triggerSearch(initial);
+        remember(initial);
+      }
+      mount.addEventListener("input", event => {
+        if (event.target instanceof HTMLInputElement) remember(event.target.value.trim());
+      });
+      mount.addEventListener("click", event => {
+        if (event.target.closest(".pagefind-ui__search-clear")) remember("");
+      });
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  .full-search { max-width: 950px; min-height: 65vh; padding-block: clamp(24px, 5vw, 60px) 72px; }
+  header { padding: clamp(20px, 4vw, 44px); background: var(--play-card); border: 1px solid var(--line); border-radius: 22px; }
+  header a { font-weight: 650; font-size: .92rem; color: var(--accent); }
+  header a:hover { text-decoration: underline; }
+  h1 { margin: 22px 0 12px; font-size: clamp(2.1rem, 6vw, 4.8rem); line-height: 1.05; letter-spacing: -.05em; }
+  p { margin: 0; color: var(--muted); text-wrap: pretty; }
+  header p:lang(zh) { text-wrap: balance; }
+  #search { margin-top: 24px; scroll-margin-top: 132px; }
+  #search :global(.pagefind-ui) {
+    --pagefind-ui-primary: var(--accent);
+    --pagefind-ui-text: var(--ink);
+    --pagefind-ui-background: var(--surface);
+    --pagefind-ui-border: var(--line-strong);
+    --pagefind-ui-border-radius: 16px;
+    --pagefind-ui-font: var(--font-sans);
+  }
+  #search :global(.pagefind-ui__result-excerpt) { line-height: 1.7; color: var(--muted); }
+  #search :global(mark) { color: #211a30; background: var(--play-lime); border-radius: 3px; }
+</style>

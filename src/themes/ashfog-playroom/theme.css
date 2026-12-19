@@ -46,7 +46,7 @@
 .play-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .play-filters button,.play-search input{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:100px;min-height:44px;padding:6px 13px}
 .play-filters button{cursor:pointer;font-size:.9rem;font-weight:650}
-.play-filters button[aria-pressed=true]{background:var(--play-violet);border-color:var(--play-violet);color:#1f1726}
+.play-filters button[aria-pressed=true]{background:var(--play-violet);border-color:var(--play-violet);color:var(--bg)}
 .play-search{display:grid;gap:4px;color:var(--muted);font-size:.82rem}
 .play-result{margin:0 0 9px;color:var(--faint);font-size:.9rem}
 .play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}

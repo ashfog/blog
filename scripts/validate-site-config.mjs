@@ -82,7 +82,7 @@ for (const key of ["mark", "markDark", "favicon"]) {
 }
 
 exactKeys(config.theme, ["id", "defaultColorMode", "allowColorModeToggle", "accentColor", "accentColorDark"], "theme");
-if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.theme.id)) fail("theme.id must use lowercase hyphenated text");
+if (config.theme.id !== "ashfog-playroom") fail("theme.id must be ashfog-playroom");
 if (!["system", "light", "dark"].includes(config.theme.defaultColorMode)) fail("theme.defaultColorMode must be system, light, or dark");
 if (typeof config.theme.allowColorModeToggle !== "boolean") fail("theme.allowColorModeToggle must be a boolean");
 for (const key of ["accentColor", "accentColorDark"]) {
@@ -102,12 +102,8 @@ for (const key of ["light", "dark"]) {
   if (!/^#[0-9A-Fa-f]{6}$/.test(manifest.themeColors[key])) fail(`theme manifest themeColors.${key} must be a six-digit hex color`);
 }
 await access(new URL("theme.css", themeRoot)).catch(() => fail(`theme ${config.theme.id} has no theme.css`));
-const [globalStyles, themeRegistry] = await Promise.all([
-  readFile(new URL("src/styles/global.css", root), "utf8"),
-  readFile(new URL("src/themes/registry.ts", root), "utf8")
-]);
+const globalStyles = await readFile(new URL("src/styles/global.css", root), "utf8");
 if (!globalStyles.includes(`../themes/${config.theme.id}/theme.css`)) fail(`theme ${config.theme.id} is not imported by src/styles/global.css`);
-if (!themeRegistry.includes(`./${config.theme.id}/theme.json`)) fail(`theme ${config.theme.id} is not registered by src/themes/registry.ts`);
 
 function validateNavigation(links, label) {
   if (!Array.isArray(links) || links.length < 1 || links.length > 8) fail(`${label} must contain 1 to 8 links`);
@@ -152,6 +148,7 @@ const templateFiles = [
   ...(await sourceFiles("src/components/")),
   ...(await sourceFiles("src/layouts/")),
   ...(await sourceFiles("src/lib/")),
+  ...(await sourceFiles("src/themes/ashfog-playroom/")),
   ...(await sourceFiles("src/pages/"))
 ];
 for (const relativePath of templateFiles) {

@@ -1,21 +1,16 @@
 ---
 import { articleReadingMinutes, formatArticleDate, getArticleSlug, type ArticleEntry } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
-import { articleCategoryLabel } from "../../lib/categories";
+import { storyCategories, storyKeywords, topicLabel } from "../../lib/playroom-topics";
 import PocketCabinet from "./PocketCabinet.astro";
 
 interface Props { articles: ArticleEntry[]; language: "en" | "zh-CN" }
 const { articles, language } = Astro.props;
 const zh = language === "zh-CN";
 const href = (article: ArticleEntry) => `/articles/${getArticleSlug(article)}`;
-const groups = [
-  { id:"life", en:"Everyday", zh:"日常", match:["life","community"] },
-  { id:"culture", en:"Culture", zh:"文化", match:["culture","media","food","places"] },
-  { id:"ideas", en:"Ideas", zh:"想法", match:["ideas","research","policy"] },
-  { id:"web", en:"Web & tech", zh:"网络与技术", match:["web","agents","models","hardware","developer-tools","infrastructure","security","open-source"] }
-] as const;
-const groupFor = (c: string) => groups.find(x => (x.match as readonly string[]).includes(c))?.id ?? "ideas";
-const shelf = zh ? articles : articles.slice(0,12);
+const archive = zh ? "/zh/articles/" : "/articles/";
+const categories = storyCategories(articles);
+const shelf = articles.slice(0, 8);
 const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArticleHeroImage(a)}));
 ---
 <div class="play-home page-shell" data-play-home data-lang={language}>
@@ -40,24 +35,30 @@ const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArti
   <section class="play-latest" id="latest" aria-labelledby="play-latest-title">
     <div class="section-head">
       <div><span class="play-eyebrow">{zh ? "最近捡到的故事" : "THE STORY SHELF"}</span><h2 id="play-latest-title">{zh ? "最近写了什么" : "Fresh finds"}</h2></div>
-      <a class="play-button secondary" href={zh ? "/zh/rss.xml" : "/articles"}>{zh ? "中文 RSS" : "Full archive"}</a>
+      <a class="play-button secondary" href={archive}>{zh ? "全部文章" : "All stories"}</a>
     </div>
-    <form class="play-controls" id="search" hidden data-play-controls>
-      <div class="play-filters" aria-label={zh ? "按题材筛选" : "Filter by subject"}>
+    <form class="play-controls" id="search" role="search" hidden data-play-controls>
+      <div class="play-filters" role="group" aria-label={zh ? "按分类筛选" : "Filter by category"}>
         <button type="button" data-play-filter="all" aria-pressed="true">{zh ? "全部" : "Everything"}</button>
-        {groups.filter((g)=>shelf.some(a=>groupFor(a.data.category)===g.id)).map(g => <button type="button" data-play-filter={g.id} aria-pressed="false">{zh ? g.zh : g.en}</button>)}
+        {categories.map(category => (
+          <button type="button" data-play-filter={category} aria-pressed="false">{topicLabel(category, zh)}</button>
+        ))}
       </div>
-      <label class="play-search"><span>{zh ? "搜索文章" : "Find a story"}</span><input type="search" data-play-query placeholder={zh ? "搜索标题或摘要" : "Search this shelf"} /></label>
+      <label class="play-search"><span>{zh ? "搜索最近的文章" : "Search recent stories"}</span><input type="search" data-play-query placeholder={zh ? "标题、摘要或标签" : "Title, description, or tag"} /></label>
     </form>
-    <p class="play-result" data-play-count aria-live="polite"></p>
+    <div class="play-result">
+      <span data-play-count role="status"></span>
+      <a data-open-shelf href={`${archive}#search`} hidden>{zh ? "去书架查找" : "Search all stories"}</a>
+      <a data-full-search href={zh ? "/zh/search/" : "/search/"}>{zh ? "全文搜索" : "Full-text search"}</a>
+    </div>
     <div class="play-grid">
       {shelf.map((article,index)=>{
         const cover=getArticleHeroImage(article);
-        return <article class:list={["play-card",{"play-feature":index===0}]} data-play-card={groupFor(article.data.category)} data-category={article.data.category} data-tags={article.data.tags.join(" ")}>
+        return <article class:list={["play-card",{"play-feature":index===0}]} data-play-card={article.data.category} data-keywords={storyKeywords(article)}>
           <a class="play-card-link" href={href(article)}>
             <figure>{cover && <img src={cover.src} srcset={cover.srcset} sizes={index===0 ? "(max-width: 720px) 95vw, 57vw" : "(max-width: 580px) 95vw, 34vw"} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async"/>}</figure>
             <div class="play-card-copy">
-              <span class="play-category">{articleCategoryLabel(article.data.category, zh)}</span>
+              <span class="play-category">{topicLabel(article.data.category, zh)}</span>
               <h3>{article.data.title}</h3><p>{article.data.description}</p>
               <div class="play-card-meta"><time datetime={article.data.publishedAt.toISOString()}>{formatArticleDate(article.data.publishedAt,language)}</time><span>{articleReadingMinutes(article)}{zh ? " 分钟" : " min"}</span></div>
             </div>
@@ -70,31 +71,16 @@ const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArti
   <aside class="play-rss"><div><span class="play-eyebrow">{zh ? "慢慢来" : "AT YOUR PACE"}</span><h2>{zh ? "有空再回来看看。" : "Come back when curiosity hits."}</h2><p>{zh ? "想在阅读器里等下一篇？这里有 RSS。" : "Take the next story with you in your feed reader."}</p></div><a class="play-button primary" href={zh ? "/zh/rss.xml" : "/rss.xml"}>{zh ? "订阅 RSS" : "Get the RSS feed"}</a></aside>
 </div>
 <script>
-const scope = document.querySelector<HTMLElement>("[data-play-home]");
-const form = scope?.querySelector<HTMLFormElement>("[data-play-controls]");
-const box = form?.querySelector<HTMLInputElement>("[data-play-query]");
-const count = scope?.querySelector<HTMLElement>("[data-play-count]");
-if (scope && form && box) {
-  const cards = [...scope.querySelectorAll<HTMLElement>("[data-play-card]")];
-  const buttons = [...form.querySelectorAll<HTMLButtonElement>("[data-play-filter]")];
-  const zh = scope.dataset.lang === "zh-CN";
-  const exact = new URLSearchParams(location.search).get("topic");
-  let filter = exact && cards.some(c => c.dataset.category===exact) ? ("category:" + exact) : "all";
-  function change() {
-    const q = box!.value.trim().toLowerCase();
-    let n = 0;
-    for (const c of cards) {
-      const match = filter==="all" || c.dataset.playCard===filter || ("category:"+c.dataset.category)===filter;
-      c.hidden = !match || !(c.textContent+" "+c.dataset.tags).toLowerCase().includes(q);
-      if (!c.hidden) n++;
-    }
-    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.playFilter===filter)));
-    if (count) count.textContent = zh ? (n ? `${n} 篇文章` : "没找到，换个词试试。") : (n ? `${n} ${n===1?"story":"stories"}` : "No matches. Try a different word.");
-  }
-  form.hidden = false;
-  buttons.forEach(b => b.addEventListener("click", () => { filter=b.dataset.playFilter || "all"; change(); }));
-  form.addEventListener("submit",e => { e.preventDefault(); change(); });
-  box.addEventListener("input",change);
-  change();
-}
+  import "./story-filter";
 </script>
+<style>
+  .play-result { display: flex; align-items: center; gap: 0 1rem; flex-wrap: wrap; }
+  .play-result span { margin-right: auto; }
+  .play-result a:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .play-search { width: min(100%, 18rem); }
+  .play-search input { font-size: 1rem; min-width: 0; width: 100%; }
+  @media (max-width: 530px) {
+    .play-search { width: 100%; }
+    .play-result:has([data-open-shelf]:not([hidden])) span { flex-basis: 100%; }
+  }
+</style>

@@ -30,7 +30,7 @@ export interface SiteConfig {
     favicon: string;
   };
   theme: {
-    id: string;
+    id: "ashfog-playroom";
     defaultColorMode: ColorMode;
     allowColorModeToggle: boolean;
     accentColor: string;

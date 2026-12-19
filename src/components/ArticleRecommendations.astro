@@ -1,0 +1,103 @@
+---
+import { siteConfig } from "../config/site";
+import { articleReadingMinutes, getArticleSlug, type ArticleEntry } from "../lib/articles";
+import { articleCategoryLabel } from "../lib/categories";
+import { getArticleHeroImage } from "../lib/images";
+
+interface Props {
+  current: ArticleEntry;
+  articles: ArticleEntry[];
+  isZh: boolean;
+}
+
+const { current, articles, isZh } = Astro.props;
+const language = (story: ArticleEntry) =>
+  (story.data.language ?? siteConfig.site.language).toLowerCase().split("-")[0];
+const currentLanguage = language(current);
+const original = current.data.translationOf ?? getArticleSlug(current);
+const tags = new Set(current.data.tags);
+
+// getArticles returns newest first. The stable sort preserves recency for ties.
+const choices = articles
+  .filter((story) => language(story) === currentLanguage
+    && (story.data.translationOf ?? getArticleSlug(story)) !== original)
+  .map((story) => ({
+    story,
+    slug: getArticleSlug(story),
+    sharedTags: story.data.tags.filter(tag => tags.has(tag)).length,
+    sameCategory: Number(story.data.category === current.data.category)
+  }))
+  .sort((a, b) => b.sharedTags - a.sharedTags || b.sameCategory - a.sameCategory);
+const related = choices.slice(0, 2);
+const surprises = choices.slice(2).map(({ slug }) => slug);
+---
+
+{related.length > 0 && (
+  <section class="more-stories page-shell" aria-labelledby="more-title" data-pagefind-ignore="all">
+    <div class="more-heading">
+      <h2 id="more-title">{isZh ? "再逛一会儿" : "Keep wandering"}</h2>
+      {surprises.length > 0 && (
+        <button type="button" data-random-story={surprises.join(" ")} hidden>
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.6 5-3.5m4-5C15.7 7.4 17 6 19 6h2m-3-3 3 3-3 3" />
+          </svg>
+          {isZh ? "随机读一篇" : "Surprise me"}
+        </button>
+      )}
+    </div>
+    <div class="more-grid">
+      {related.map(({ story, slug }) => {
+        const cover = getArticleHeroImage(story);
+        return (
+          <a href={`/articles/${slug}/`}>
+            {cover && <img src={cover.src} srcset={cover.srcset} sizes="(max-width: 680px) 32vw, (max-width: 1040px) 45vw, 468px"
+              width={cover.width} height={cover.height} alt="" loading="lazy" decoding="async" />}
+            <div>
+              <span>{articleCategoryLabel(story.data.category, isZh)} · {articleReadingMinutes(story)}{isZh ? " 分钟" : " min"}</span>
+              <h3>{story.data.title}</h3>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+)}
+
+<script>
+  const surprise = document.querySelector<HTMLButtonElement>("[data-random-story]");
+  if (surprise?.dataset.randomStory) {
+    const slugs = surprise.dataset.randomStory.split(" ");
+    surprise.hidden = false;
+    surprise.addEventListener("click", () => {
+      const slug = slugs[Math.floor(Math.random() * slugs.length)];
+      location.assign(`/articles/${slug}/`);
+    });
+  }
+</script>
+
+<style>
+  .more-stories { max-width: 950px; margin-block: clamp(40px, 6vw, 80px); }
+  .more-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  h2 { margin: 0; font-size: clamp(1.55rem, 4vw, 2.65rem); line-height: 1.15; letter-spacing: -.045em; }
+  button:not([hidden]) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
+    padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface);
+    color: var(--ink); font-weight: 680; font-size: .86rem; cursor: pointer;
+  }
+  svg, span { color: var(--accent); }
+  .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  a { overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
+  a:hover, button:hover { border-color: var(--accent); }
+  img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  a div { padding: clamp(16px, 2.5vw, 26px); }
+  span { font-size: .78rem; font-weight: 680; }
+  h3 { margin: 7px 0 0; font-size: clamp(1.2rem, 2.25vw, 1.6rem); line-height: 1.22; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: pretty; }
+  @media (max-width: 680px) {
+    .more-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    a { display: flex; align-items: center; }
+    img { flex: none; width: 34%; min-height: 108px; align-self: stretch; aspect-ratio: auto; }
+    a div { min-width: 0; padding: 14px; }
+    h3 { font-size: 1.06rem; line-height: 1.35; }
+  }
+</style>

@@ -4,7 +4,6 @@ import { directionForLanguage, siteConfig } from "../config/site";
 
 interface Props { language?: "en" | "zh-CN"; lowercaseBrand?: boolean; }
 const brand = Astro.props.lowercaseBrand ? siteConfig.site.shortName.toLowerCase() : siteConfig.site.shortName;
-const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const isZh = Astro.props.language === "zh-CN";
 const socialLinks = [
   { label: "GitHub", href: siteConfig.social.github },
@@ -17,20 +16,20 @@ const socialLinks = [
   <div class="page-shell footer-grid">
     <div class="footer-brand">
       <a href={isZh ? "/zh" : "/"}><SiteMark compact /> <strong>{siteConfig.site.shortName}</strong></a>
-      <p>{isZh ? (isPlayroom ? siteConfig.playroomChinese?.tagline ?? "雾里游乐场。" : "多看一眼。独立报道值得关注的技术、项目和想法。") : siteConfig.site.tagline}<br />{!isZh && siteConfig.site.description}</p>
+      <p>{isZh ? siteConfig.playroomChinese?.tagline ?? "雾里游乐场。" : siteConfig.site.tagline}<br />{!isZh && siteConfig.site.description}</p>
     </div>
 
     <div>
       <span>{isZh ? "阅读" : "Read"}</span>
-      <a href={isZh ? (isPlayroom ? "/zh/articles" : "/zh/#latest") : "/articles"}>{isZh ? "最新文章" : "Latest Articles"}</a>
-      <a href={isZh && isPlayroom ? "/zh/topics" : "/topics"}>{isZh ? (isPlayroom ? "专题" : "英文专题") : "Browse Topics"}</a>
-      <a href={isPlayroom ? (isZh ? "/zh/articles/#search" : "/articles/#search") : (isZh ? "/zh/#search" : "/search/")}>{isZh ? "搜索中文文章" : "Search"}</a>
+      <a href={isZh ? "/zh/articles" : "/articles"}>{isZh ? "最新文章" : "Latest Articles"}</a>
+      <a href={isZh ? "/zh/topics" : "/topics"}>{isZh ? "专题" : "Browse Topics"}</a>
+      <a href={isZh ? "/zh/articles/#search" : "/articles/#search"}>{isZh ? "搜索中文文章" : "Search"}</a>
     </div>
 
     <div>
       <span>{isZh ? "关注" : "Follow"}</span>
       <a href={isZh ? "/zh/rss.xml" : "/rss.xml"}>{isZh ? "中文 RSS" : "RSS Feed"}</a>
-      <a href={isZh && isPlayroom ? "/zh/about" : "/about"}>{isZh ? "关于" : "About"} {brand}</a>
+      <a href={isZh ? "/zh/about" : "/about"}>{isZh ? "关于" : "About"} {brand}</a>
       {socialLinks.map((link) => <a href={link.href}>{link.label}</a>)}
     </div>
   </div>
@@ -45,26 +44,8 @@ const socialLinks = [
         >{siteConfig.publisher.email}</a>
       )}
     </div>
-    <span>{isZh ? (isPlayroom ? "欢迎闲逛。" : "独立写作，附原始资料。") : siteConfig.theme.id === "ashfog-gallery" ? "Made for the curious" : siteConfig.site.description}</span>
-    {siteConfig.theme.id === "ashfog-gallery" && (
-      <a class="gallery-footer-rss" href="/rss.xml">RSS Feed ↗</a>
-    )}
+    <span>{isZh ? "欢迎闲逛。" : siteConfig.site.description}</span>
   </div>
-  {siteConfig.theme.id === "ashfog-horizon" && (
-    <div class="horizon-footer-art" aria-hidden="true">
-      <img
-        src="/images/themes/horizon/river-valley-2048.webp"
-        srcset="/images/themes/horizon/river-valley-640.webp 640w, /images/themes/horizon/river-valley-1024.webp 1024w, /images/themes/horizon/river-valley-2048.webp 2048w"
-        sizes="100vw"
-        width="2048"
-        height="683"
-        alt=""
-        loading="lazy"
-        decoding="async"
-        fetchpriority="low"
-      />
-    </div>
-  )}
 </footer>
 
 <style>
@@ -73,23 +54,6 @@ const socialLinks = [
     padding: 60px 0 32px;
     border-top: 1px solid var(--line-strong);
     background: var(--surface);
-  }
-
-  :global(:root[data-site-theme="ashfog-humanist"]) footer {
-    margin-top: 110px;
-    padding-top: 76px;
-  }
-
-  :global(:root[data-site-theme="ashfog-humanist"]) .footer-brand a {
-    font-family: var(--font-serif);
-    font-size: 22px;
-    letter-spacing: -.02em;
-  }
-
-  :global(:root[data-site-theme="ashfog-humanist"]) .footer-brand p {
-    max-width: 520px;
-    font-size: clamp(22px, 2.8vw, 36px);
-    line-height: 1.25;
   }
 
   .footer-grid {

@@ -33,19 +33,27 @@ async function read(relativePath) {
   return readFile(path.join(dist, relativePath), "utf8");
 }
 
-if (siteConfig.theme.id === "ashfog-playroom") {
-  for (const prefix of ["", "zh/"]) {
-    const destination = `/${prefix}articles/#search`;
-    const pages = await Promise.all([read(`${prefix}index.html`), read(`${prefix}articles/index.html`)]);
-    for (const html of pages) {
-      for (const landmark of ["header", "footer"]) {
-        const area = html.match(new RegExp(`<${landmark}\\b[^>]*class="site-${landmark}[^"]*"[\\s\\S]*?</${landmark}>`))?.[0] ?? "";
-        assert.ok(area.includes(`href="${destination}"`), `${landmark} search must link to ${destination}`);
-      }
+for (const prefix of ["", "zh/"]) {
+  const destination = `/${prefix}articles/#search`;
+  const pages = await Promise.all([read(`${prefix}index.html`), read(`${prefix}articles/index.html`)]);
+  for (const html of pages) {
+    for (const landmark of ["header", "footer"]) {
+      const area = html.match(new RegExp(`<${landmark}\\b[^>]*class="site-${landmark}[^"]*"[\\s\\S]*?</${landmark}>`))?.[0] ?? "";
+      assert.ok(area.includes(`href="${destination}"`), `${landmark} search must link to ${destination}`);
     }
-    assert.match(pages[1], /<div\b[^>]*\bid="search"[^>]*\bdata-shelf-controls(?=[\s>])/, `${destination}: missing story search controls`);
-    assert.match(pages[1], /<input\b[^>]*\bdata-shelf-query(?=[\s>])/, `${destination}: missing story search input`);
   }
+  assert.match(pages[1], /<div\b[^>]*\bid="search"[^>]*\bdata-shelf-controls(?=[\s>])/, `${destination}: missing story search controls`);
+  assert.match(pages[1], /<input\b[^>]*\bdata-shelf-query(?=[\s>])/, `${destination}: missing story search input`);
+  const searchPath = `/${prefix}search/`;
+  const searchPage = await read(`${prefix}search/index.html`);
+  assert.match(searchPage, /<meta name="robots" content="noindex,follow"/, `${searchPath}: noindex`);
+  assert.ok(searchPage.includes("/pagefind/pagefind-ui.js"), `${searchPath}: Pagefind UI`);
+  for (const page of pages) {
+    assert.ok(page.includes(`href="${searchPath}"`), `${searchPath}: missing full-text search link`);
+  }
+  const total = [...pages[1].matchAll(/<article\b[^>]*\bdata-shelf-post=/gu)].length;
+  const recent = [...pages[0].matchAll(/<article\b[^>]*\bdata-play-card=/gu)].length;
+  assert.equal(recent, Math.min(total, 8), `${prefix}homepage: latest eight stories`);
 }
 
 async function listHtml(directory = dist) {
@@ -88,13 +96,12 @@ const articleDirectories = (await readdir(path.join(dist, "articles"), { withFil
 assert.ok(articleDirectories.length > 0, "missing generated article");
 const articleSlug = articleDirectories[0];
 
-const [robots, sitemapIndex, sitemap, home, article, search, rss] = await Promise.all([
+const [robots, sitemapIndex, sitemap, home, article, rss] = await Promise.all([
   read("robots.txt"),
   read("sitemap-index.xml"),
   read("sitemap-0.xml"),
   read("index.html"),
   read(path.join("articles", articleSlug, "index.html")),
-  read(path.join("search", "index.html")),
   read("rss.xml")
 ]);
 
@@ -137,6 +144,14 @@ for (const file of htmlFiles) {
   if (structuredArticle) {
     assert.equal(structuredArticle.inLanguage, documentLanguage, `${label}: article structured-data language`);
     validateExternalArticleBodyLinks(html, label);
+    for (const [tag] of getArticleProseHtml(html).matchAll(/<img\b[^>]*>/giu)) {
+      assert.equal(getHtmlAttribute(tag, "loading"), "lazy", `${label}: lazy inline images`);
+      assert.equal(getHtmlAttribute(tag, "decoding"), "async", `${label}: async inline images`);
+      if (getHtmlAttribute(tag, "src")?.startsWith("/images/articles/")) {
+        assert.ok(Number(getHtmlAttribute(tag, "width")) > 0 && Number(getHtmlAttribute(tag, "height")) > 0,
+          `${label}: inline image dimensions`);
+      }
+    }
     const pairs = [...html.matchAll(/<link rel="alternate" hreflang="(en|zh-CN)" href="([^"]+)"/gu)];
     if (pairs.length) {
       assert.deepEqual(pairs.map((p) => p[1]).sort(), ["en", "zh-CN"], `${label}: paired language alternatives`);
@@ -168,37 +183,31 @@ assert.match(articleSchema.datePublished, /^\d{4}-\d{2}-\d{2}T/);
 assert.equal(articleSchema.inLanguage, article.match(/<html lang="([^"]+)"/)[1], "article: language metadata mismatch");
 assert.ok(articleGraph.some((item) => item["@type"] === "BreadcrumbList"));
 
-assert.match(search, /<meta name="robots" content="noindex,follow"/, "search: expected noindex");
-
-if (siteConfig.theme.id === "ashfog-playroom") {
-  const [zhHome, zhRss] = await Promise.all([
-    read(path.join("zh", "index.html")),
-    read(path.join("zh", "rss.xml"))
-  ]);
-  assert.match(zhRss, /<language>zh-CN<\/language>/);
-  for (const [language, page] of [["en", home], ["zh-CN", zhHome]]) {
-    for (const widget of ["data-spin", "data-firefly", "data-lamps"]) {
-      assert.ok(page.includes(widget), `${language} Playroom: missing ${widget}`);
-    }
-  }
-  for (const route of ["articles", "topics", "about"]) {
-    await read(path.join(route, "index.html"));
-    await read(path.join("zh", route, "index.html"));
-  }
-  const itemLinks = (payload) => [...payload.matchAll(/<item>.*?<link>([^<]+)<\/link>/gsu)].map((match) => match[1]);
-  const englishLinks = itemLinks(rss);
-  const chineseLinks = itemLinks(zhRss);
-  assert.ok(englishLinks.length > 0 && chineseLinks.length > 0, "Playroom: both feeds need articles");
-  for (const link of chineseLinks) {
-    const story = new URL(link);
-    assert.equal(story.origin, siteOrigin, "Chinese feed: same-site link");
-    assert.match(story.pathname, /^\/articles\/[a-z0-9-]+-zh\/?$/u, "Chinese feed: translated article path");
-    const original = story.pathname.replace(/-zh(\/?)$/u, "$1");
-    assert.ok(englishLinks.some((url) => new URL(url).pathname === original), "Chinese feed: English counterpart in RSS");
+const [zhHome, zhRss] = await Promise.all([
+  read(path.join("zh", "index.html")),
+  read(path.join("zh", "rss.xml"))
+]);
+assert.match(zhRss, /<language>zh-CN<\/language>/);
+for (const [language, page] of [["en", home], ["zh-CN", zhHome]]) {
+  for (const widget of ["data-spin", "data-firefly", "data-lamps"]) {
+    assert.ok(page.includes(widget), `${language} Playroom: missing ${widget}`);
   }
 }
-
-
+for (const route of ["articles", "topics", "about"]) {
+  await read(path.join(route, "index.html"));
+  await read(path.join("zh", route, "index.html"));
+}
+const itemLinks = (payload) => [...payload.matchAll(/<item>.*?<link>([^<]+)<\/link>/gsu)].map((match) => match[1]);
+const englishLinks = itemLinks(rss);
+const chineseLinks = itemLinks(zhRss);
+assert.ok(englishLinks.length > 0 && chineseLinks.length > 0, "Playroom: both feeds need articles");
+for (const link of chineseLinks) {
+  const story = new URL(link);
+  assert.equal(story.origin, siteOrigin, "Chinese feed: same-site link");
+  assert.match(story.pathname, /^\/articles\/[a-z0-9-]+-zh\/?$/u, "Chinese feed: translated article path");
+  const original = story.pathname.replace(/-zh(\/?)$/u, "$1");
+  assert.ok(englishLinks.some((url) => new URL(url).pathname === original), "Chinese feed: English counterpart in RSS");
+}
 
 // The sitemap must enumerate exactly the live indexable HTML routes, not redirects,
 // helper pages or thin archives kept only for readers.
@@ -222,10 +231,8 @@ for (const file of htmlFiles) {
   assert.equal(getHtmlAttribute(findMeta(html, "property", "og:url") ?? "", "content"), expected, `${route}: share URL agrees`);
   const title = html.match(/<title>([^<]+)<\/title>/iu)?.[1];
   assert.ok(title, `${route}: non-empty title`);
-  if (siteConfig.theme.id === "ashfog-playroom") {
-    const image = getHtmlAttribute(findMeta(html, "property", "og:image") ?? "", "content");
-    assert.ok(image && new URL(image).protocol === "https:", `${route}: HTTPS social image`);
-  }
+  const socialImage = getHtmlAttribute(findMeta(html, "property", "og:image") ?? "", "content");
+  assert.ok(socialImage && new URL(socialImage).protocol === "https:", `${route}: HTTPS social image`);
   if (/^\/articles\/[a-z0-9-]+\/$/u.test(route)) {
     const meta = (name, key = "property") => getHtmlAttribute(findMeta(html, key, name) ?? "", "content");
     const image = new URL(meta("og:image"));
@@ -252,10 +259,9 @@ const sitemapFiles = (await readdir(dist)).filter((file) => /^sitemap-\d+\.xml$/
 const sitemapRows = (await Promise.all(sitemapFiles.map((file) => read(file)))).join("");
 const sitemapUrls = [...sitemapRows.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
 assert.deepEqual(sitemapUrls.sort(), [...indexablePages.keys()].sort(), "sitemap and indexable HTML routes must match exactly");
-if (siteConfig.theme.id === "ashfog-playroom") {
-  const titles = [...indexablePages.values()].map(({ title }) => title);
-  assert.equal(new Set(titles).size, titles.length, "distinct titles for indexable Playroom pages");
-}
+const titles = [...indexablePages.values()].map(({ title }) => title);
+assert.equal(new Set(titles).size, titles.length, "distinct titles for indexable Playroom pages");
+
 for (const [url, { alts, lang }] of indexablePages) {
   if (!alts.size) continue;
   assert.equal(alts.get(lang), url, `${url}: localized page points to itself`);

@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import ArticleComments from "../../components/ArticleComments.astro";
+import ArticleRecommendations from "../../components/ArticleRecommendations.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
 import { describeArticleCard, CARD_WIDTH, CARD_HEIGHT } from "../../lib/article-card";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -13,6 +14,7 @@ import {
 } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
 import { articleCategoryLabel } from "../../lib/categories";
+import { topicLabel, topicPath } from "../../lib/playroom-topics";
 import { directionForLanguage, pageUrl, siteConfig, siteUrl } from "../../config/site";
 
 export async function getStaticPaths() {
@@ -43,20 +45,22 @@ export async function getStaticPaths() {
     const counterpart = article.data.translationOf
       ? bySlug.get(article.data.translationOf)
       : translations.get(slug);
-    return { params: { slug }, props: { article, counterpart } };
+    return { params: { slug }, props: { article, counterpart, articles } };
   });
 }
 
-interface Props { article: ArticleEntry; counterpart?: ArticleEntry; }
-const { article, counterpart } = Astro.props;
+interface Props { article: ArticleEntry; counterpart?: ArticleEntry; articles: ArticleEntry[] }
+const { article, counterpart, articles } = Astro.props;
 const { Content, headings } = await render(article);
-const emberReading = ["ashfog-ember", "ashfog-playroom"].includes(siteConfig.theme.id);
 const chapterHeadings = headings.filter((item) => item.depth === 2);
 const slug = getArticleSlug(article);
 const image = getArticleHeroImage(article);
 const articleLanguage = article.data.language ?? siteConfig.site.language;
 const articleDirection = directionForLanguage(articleLanguage);
 const isZh = articleLanguage.toLowerCase().startsWith("zh");
+// Keep short clauses together on narrow screens without splitting a quoted title.
+const titleParts = isZh ? article.data.title.split(/(?<=[，：！？])(?![^《》]*》)/u) : [article.data.title];
+const chineseTopics = isZh && Boolean(article.data.translationOf);
 const uiLanguage = isZh ? "zh-CN" : siteConfig.site.language;
 const siteDirection = directionForLanguage(uiLanguage);
 const counterpartPath = counterpart && `/articles/${getArticleSlug(counterpart)}`;
@@ -82,8 +86,8 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
   languageOptions={languageOptions}
   type="article"
   breadcrumbs={[
-    { name: siteConfig.site.name, path: "/" },
-    { name: isZh ? "中文文章" : "Articles", path: isZh ? (siteConfig.theme.id === "ashfog-playroom" ? "/zh/articles" : "/zh") : "/articles" },
+    { name: siteConfig.site.name, path: isZh ? "/zh" : "/" },
+    { name: isZh ? "中文文章" : "Articles", path: isZh ? "/zh/articles" : "/articles" },
     { name: article.data.title, path: `/articles/${slug}` }
   ]}
   article={{
@@ -97,38 +101,43 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
   <article class="article page-shell" data-pagefind-body>
     <header class="article-header" lang={articleLanguage} dir={articleDirection}>
       <div class="article-kicker" lang={uiLanguage} dir={siteDirection}>
-        <a href={isZh ? (siteConfig.theme.id === "ashfog-playroom" && article.data.translationOf ? `/zh/topics/${article.data.category}` : `/zh/?topic=${article.data.category}#latest`) : `/topics/${article.data.category}`}>{categoryDisplay}</a>
-        {counterpartPath ? <a class="article-language-link" href={counterpartPath} lang={isZh ? "en" : "zh-CN"} hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"}>{isZh ? "Read in English" : "阅读中文版"}</a> : <span>{isZh ? "ASHFOG 中文" : `${siteConfig.site.shortName} ARTICLE`}</span>}
+        <a href={topicPath(article.data.category, chineseTopics)}>{categoryDisplay}</a>
+        {counterpartPath ? (
+          <a class="article-language-link" href={counterpartPath} lang={isZh ? "en" : "zh-CN"}
+            hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"} data-pagefind-ignore>
+            {isZh ? "Read in English" : "阅读中文版"}
+          </a>
+        ) : <span data-pagefind-ignore>{isZh ? "ASHFOG 中文" : `${siteConfig.site.shortName} ARTICLE`}</span>}
       </div>
-      <h1>{article.data.title}</h1>
+      <h1>{titleParts.length > 1 ? titleParts.map(part => <span>{part}</span>) : article.data.title}</h1>
       <p>{article.data.description}</p>
-      <div class="article-meta" lang={uiLanguage} dir={siteDirection}>
-        <span lang={articleLanguage} dir={articleDirection}>{formatArticleDate(article.data.publishedAt, articleLanguage)}</span>
-        <span>{articleReadingMinutes(article)}{isZh ? " 分钟阅读" : " min read"}</span>
-        <span>{isZh ? "作者：" : "By "}{siteConfig.publisher.displayName}</span>
+      <div class="article-info" data-pagefind-ignore>
+        <div class="article-meta" lang={uiLanguage} dir={siteDirection}>
+          <span lang={articleLanguage} dir={articleDirection}>{formatArticleDate(article.data.publishedAt, articleLanguage)}</span>
+          <span>{articleReadingMinutes(article)}{isZh ? " 分钟阅读" : " min read"}</span>
+          <span>{isZh ? "作者：" : "By "}{siteConfig.publisher.displayName}</span>
+        </div>
+        <ArticleShare url={pageUrl(`/articles/${slug}`, Astro.site ?? siteUrl).href} title={article.data.title} card={card} alt={cardAlt} isZh={isZh} />
       </div>
-      <ArticleShare url={pageUrl(`/articles/${slug}`, Astro.site ?? siteUrl).href} title={article.data.title} card={card} alt={cardAlt} isZh={isZh} />
     </header>
 
     {image && (
       <figure class="article-cover">
-        <img src={image.src} srcset={image.srcset} sizes="(max-width: 1600px) 100vw, 1500px" width={image.width} height={image.height} alt={image.alt} lang={articleLanguage} dir={siteDirection} loading="eager" decoding="async" fetchpriority="high" />
+        <img src={image.src} srcset={image.srcset} sizes="(max-width: 1032px) 92vw, 950px" width={image.width} height={image.height} alt={image.alt} lang={articleLanguage} dir={siteDirection} loading="eager" decoding="async" fetchpriority="high" />
       </figure>
     )}
 
-    {emberReading ? (
-      <div class="ember-reading-grid">
-        {chapterHeadings.length > 1 && <aside class="ember-reading-rail">
-          <details open>
-            <summary>{isZh ? "本文目录" : "In this article"}</summary>
-            <nav aria-label={isZh ? "文章章节" : "Article sections"} lang={articleLanguage} dir={articleDirection}>
-              {chapterHeadings.map((item) => <a href={`#${item.slug}`}>{item.text}</a>)}
-            </nav>
-          </details>
-        </aside>}
-        <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>
-      </div>
-    ) : <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>}
+    <div class="reading-grid">
+      {chapterHeadings.length > 1 && <aside class="reading-rail" data-pagefind-ignore>
+        <details>
+          <summary>{isZh ? "本文目录" : "In this article"}</summary>
+          <nav aria-label={isZh ? "文章章节" : "Article sections"} lang={articleLanguage} dir={articleDirection}>
+            {chapterHeadings.map((item) => <a href={`#${item.slug}`}>{item.text}</a>)}
+          </nav>
+        </details>
+      </aside>}
+      <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>
+    </div>
 
     {article.data.sources.length > 0 && (
       <aside class="sources" aria-label={isZh ? "参考资料" : "Sources"} lang={uiLanguage} dir={siteDirection}>
@@ -143,18 +152,28 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
 
     <footer class="article-footer" lang={uiLanguage} dir={siteDirection}>
       <span>{isZh ? "标签" : "Filed under"}</span>
-      <div>{article.data.tags.map((tag) => <a class="tag" href={`${isZh && siteConfig.theme.id === "ashfog-playroom" && article.data.translationOf ? "/zh" : ""}/topics/${tag}`}>{tag}</a>)}</div>
+      <div>{article.data.tags.map((tag) => <a class="tag" href={topicPath(tag, chineseTopics)}>{topicLabel(tag, isZh)}</a>)}</div>
     </footer>
   </article>
+  <ArticleRecommendations current={article} articles={articles} isZh={isZh} />
   {process.env.PUBLIC_TWIKOO_ORIGIN?.trim() && (
     <ArticleComments discussionPath={`/articles/${article.data.translationOf ?? slug}/`} isZh={isZh} />
   )}
 </BaseLayout>
 
+<script>
+  const chapters = document.querySelector<HTMLDetailsElement>(".reading-rail details");
+  if (chapters) {
+    const sidebar = matchMedia("(min-width: 901px)");
+    chapters.open = sidebar.matches;
+    sidebar.addEventListener("change", () => { chapters.open = sidebar.matches; });
+  }
+</script>
+
 <style>
   .article { padding-top: clamp(48px, 7vw, 90px); }
   .article-header { width: 100%; padding: 30px 0 clamp(52px, 7vw, 90px); }
-  .article-kicker { display: flex; justify-content: space-between; color: var(--faint); font-size: 10px; font-weight: 680; letter-spacing: .12em; text-transform: uppercase; }
+  .article-kicker { display: flex; align-items: center; justify-content: space-between; color: var(--faint); font-size: 10px; font-weight: 680; letter-spacing: .12em; text-transform: uppercase; }
   .article-kicker a { color: var(--accent); }
   .article-kicker .article-language-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; letter-spacing: 0; text-transform: none; }
   h1 { max-width: 1400px; margin: 34px 0 28px; font-size: clamp(52px, 7.5vw, 112px); font-weight: 510; letter-spacing: -.07em; line-height: .94; text-wrap: balance; }
@@ -172,12 +191,22 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
   .sources b { color: var(--accent); }
   .article-footer { display: flex; align-items: center; gap: 24px; padding: 36px 0 0; color: var(--faint); font-size: 11px; }
   .article-footer div { display: flex; flex-wrap: wrap; gap: 7px; }
+  .article-prose:lang(zh) :global(:is(h2,h3)) { text-wrap: balance; line-height: 1.28; }
   @media (max-width: 760px) {
-    .article-kicker { align-items: start; flex-direction: column; gap: 8px; }
-    h1 { font-size: clamp(46px, 13vw, 62px); }
+    .article { padding-top: 14px; }
+    .article .article-header { padding: 0 0 18px; }
+    .article-kicker { gap: 12px; font-size: .74rem; }
+    .article-kicker a { display: inline-flex; align-items: center; min-height: 44px; }
+    .article .article-header h1 { margin: 16px 0 14px; font-size: clamp(2rem, 9.5vw, 3.25rem); }
+    .article .article-header:lang(zh) h1 { font-size: clamp(1.8rem, 8.4vw, 3.1rem); }
+    h1 span { display: inline-block; max-width: 100%; }
+    .article-prose:lang(zh) :global(h2) { font-size: clamp(1.5rem, 6.9vw, 1.875rem); }
+    .article .article-header > p { font-size: 1.05rem; line-height: 1.6; text-wrap: pretty; }
+    .article-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+    .article-meta { margin-top: 0; gap: 3px 12px; }
     .article-meta span + span::before { display: none; }
-    .article-cover { aspect-ratio: 3 / 2; }
-    .sources { grid-template-columns: 1fr; gap: 34px; }
-    .article-footer { align-items: start; flex-direction: column; }
+    .article-cover { margin-bottom: 22px; aspect-ratio: 3 / 2; }
+    .sources { grid-template-columns: 1fr; gap: 12px; margin-top: 44px; padding-block: 28px; }
+    .article-footer { align-items: start; flex-direction: column; gap: 10px; padding-top: 24px; }
   }
 </style>

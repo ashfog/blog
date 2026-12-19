@@ -7,7 +7,7 @@ ashfog 是一本中英双语的日常网络杂志，也是一间可以随手逛�
 - [故事书架](https://ashfog.com/zh/articles/) · [专题](https://ashfog.com/zh/topics/) · [关于](https://ashfog.com/zh/about/)
 - [玩具柜](https://ashfog.com/zh/#pocket-cabinet)：抽文章、15 秒萤火虫、雾灯阵。不用登录，萤火虫最高分只存在当前浏览器。
 - [中文 RSS](https://ashfog.com/zh/rss.xml) · [英文 RSS](https://ashfog.com/rss.xml)
-- 中文站目前可按标题、摘要和标签筛选；[英文搜索](https://ashfog.com/search/)支持全文搜索。
+- 中英文首页各展示最近 8 篇。完整书架可按标题、摘要、分类和双语标签筛选，也可以使用[中文全文搜索](https://ashfog.com/zh/search/)或[英文全文搜索](https://ashfog.com/search/)。文末提供同语言推荐和随机阅读。
 
 ## 改站
 
@@ -22,7 +22,7 @@ pnpm run preview
 
 - 域名、导航、主题、公开邮箱和日期时区：[site.config.json](site.config.json)。中文导航和站点文案在 `playroomChinese`。
 - 两种语言的文章分类：[editorial/categories.json](editorial/categories.json)。
-- 页面和交互：[src/pages/](src/pages/) 与 [Playroom 主题](src/themes/ashfog-playroom/)；旧主题保留作为回退。
+- 页面和交互：[src/pages/](src/pages/) 与 [Playroom 主题](src/themes/ashfog-playroom/)。仅使用 Playroom，支持深浅两种模式。全文搜索需在构建后用预览模式测试。
 
 ## 发文
 

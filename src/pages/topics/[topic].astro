@@ -1,14 +1,14 @@
 ---
 import TopicEdition from "../../themes/ashfog-playroom/TopicEdition.astro";
 import { getTopicEditorial } from "../../lib/topic-editorial";
-import ArticleCard from "../../components/ArticleCard.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getAllArticleTopics, getArticles, getArticlesByTopic, type ArticleEntry } from "../../lib/articles";
 import { siteConfig } from "../../config/site";
 
 export async function getStaticPaths() {
-  const articles = await getArticles();
-  const chinese = (await getArticles(true)).filter((article) => article.data.translationOf);
+  const all = await getArticles(true);
+  const articles = all.filter((article) => !article.data.translationOf);
+  const chinese = all.filter((article) => article.data.translationOf);
   const chineseTopics = new Set(getAllArticleTopics(chinese));
   const chineseCategories = new Set(chinese.map(({ data }) => data.category));
   return getAllArticleTopics(articles).map((topic) => ({
@@ -19,7 +19,6 @@ export async function getStaticPaths() {
 
 interface Props { topic: string; articles: ArticleEntry[]; hasChinese: boolean; chineseIndexable: boolean; }
 const { topic, articles, hasChinese, chineseIndexable } = Astro.props;
-const isPlayroom = siteConfig.theme.id === "ashfog-playroom";
 const editorial = getTopicEditorial(topic, articles, false);
 const label = editorial.label;
 ---
@@ -31,28 +30,12 @@ const label = editorial.label;
   assetImage={editorial.assetImage}
   noindex={!editorial.indexable}
   pageType="CollectionPage"
-  languageOptions={isPlayroom && hasChinese && editorial.indexable === chineseIndexable ? [{ language: "en", path: `/topics/${topic}` }, { language: "zh-CN", path: `/zh/topics/${topic}` }] : []}
+  languageOptions={hasChinese && editorial.indexable === chineseIndexable ? [{ language: "en", path: `/topics/${topic}` }, { language: "zh-CN", path: `/zh/topics/${topic}` }] : []}
   breadcrumbs={[
     { name: siteConfig.site.name, path: "/" },
     { name: "Topics", path: "/topics" },
     { name: label, path: `/topics/${topic}` }
   ]}
 >
-  {isPlayroom ? <TopicEdition topic={topic} articles={articles} language="en" /> : <section class="topic page-shell">
-    <header>
-      <div><a href="/topics">Topics</a><span>{articles.length} {articles.length === 1 ? "article" : "articles"}</span></div>
-      <h1>{label}</h1>
-      <p>{editorial.intro}</p>
-    </header>
-    <div class="items">{articles.map((article) => <ArticleCard article={article} />)}</div>
-  </section>}
+  <TopicEdition topic={topic} articles={articles} language="en" />
 </BaseLayout>
-
-<style>
-  .topic { padding-top: 76px; }
-  header { min-height: 300px; padding-bottom: 58px; }
-  header > div { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; }
-  h1 { margin: 58px 0 18px; font-size: clamp(58px, 9vw, 112px); font-weight: 500; letter-spacing: -.08em; line-height: .9; }
-  header p { margin: 0; color: var(--muted); }
-  .items { display: grid; gap: 24px; }
-</style>

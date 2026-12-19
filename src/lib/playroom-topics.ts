@@ -1,15 +1,26 @@
-import { articleCategoryLabel, categoryLabels } from "./categories";
+import type { ArticleEntry } from "./articles";
+import { articleCategoryLabel, categoryIds, categoryLabels } from "./categories";
 
 const zhTags: Record<string, string> = {
-  everyday: "生活碎片",
-  attention: "留意",
+  architecture: "建筑",
   "at-home": "在家",
+  attention: "留意",
+  aviation: "航空",
   clothes: "衣物",
+  design: "设计",
+  documentary: "纪录片",
+  everyday: "生活碎片",
   film: "电影",
+  "hong-kong": "香港",
+  horror: "恐怖",
+  "interactive-web": "互动网页",
   kitchen: "厨房",
+  light: "光影",
   making: "动手做",
   repair: "修补",
   "simple-recipes": "简单食谱",
+  "small-experiments": "小实验",
+  "video-games": "电子游戏",
   zines: "手工小刊"
 };
 const notes: Record<string,[string,string]> = {
@@ -27,3 +38,16 @@ export const topicLabel = (slug: string, zh: boolean) =>
 export const topicNote = (slug:string, zh:boolean) => notes[slug]?.[zh?1:0];
 export const topicPath = (slug: string, zh: boolean) => `${zh ? "/zh" : ""}/topics/${slug}`;
 export const topicCount = (n:number,zh:boolean) => zh ? `${n} 篇` : `${n} ${n===1?"story":"stories"}`;
+
+// Derive both pickers from the whole edition, even when the homepage shows a subset.
+export function storyCategories(articles: ArticleEntry[]) {
+  const active = new Set(articles.map(({ data }) => data.category));
+  return categoryIds.filter((id) => active.has(id));
+}
+
+export function storyKeywords({ data }: ArticleEntry) {
+  const labels = [data.category, ...data.tags].flatMap((slug) => [
+    slug, topicLabel(slug, false).toLowerCase(), topicLabel(slug, true)
+  ]);
+  return [...new Set(labels)].join(" ");
+}

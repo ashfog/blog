@@ -1,12 +1,12 @@
 ---
 import { articleReadingMinutes, formatArticleDate, getArticleSlug, type ArticleEntry } from "../../lib/articles";
 import { getArticleHeroImage } from "../../lib/images";
-import { topicLabel } from "../../lib/playroom-topics";
+import { storyCategories, storyKeywords, topicLabel } from "../../lib/playroom-topics";
 interface Props { articles: ArticleEntry[]; language?: "en" | "zh-CN" }
 const {articles,language="en"}=Astro.props;
 const zh=language==="zh-CN";
 const art="/images/themes/playroom/stories-shelf";
-const categories=[...new Set(articles.map(a=>a.data.category))].sort((a,b)=>topicLabel(a,zh).localeCompare(topicLabel(b,zh),language));
+const categories = storyCategories(articles);
 ---
 <section class="page-shell story-edition" data-stories data-language={language}>
   <header class="shelf-hero">
@@ -20,14 +20,15 @@ const categories=[...new Set(articles.map(a=>a.data.category))].sort((a,b)=>topi
   <section id="story-shelf" aria-labelledby="shelf-heading">
     <div class="shelf-caption"><h2 id="shelf-heading">{zh?"翻一篇":"On the shelf"}</h2><div><span role="status" data-shelf-count>{zh?`${articles.length} 篇`:`${articles.length} ${articles.length===1?"story":"stories"}`}</span><a href={zh?"/zh/rss.xml":"/rss.xml"}>RSS</a></div></div>
     {articles.length>0 ? <>
-      <div class="shelf-toolbar" id="search" data-shelf-controls hidden>
+      <div class="shelf-toolbar" id="search" data-shelf-controls role="search" hidden>
         <label>{zh?"搜索故事":"Find a story"}<input type="search" data-shelf-query placeholder={zh?"标题、摘要或标签":"Title, description, or tag"} /></label>
         {categories.length>1 && <label>{zh?"分类":"Category"}<select data-shelf-category><option value="">{zh?"全部分类":"All categories"}</option>{categories.map(c=><option value={c}>{topicLabel(c,zh)}</option>)}</select></label>}
         <button type="button" data-shelf-reset>{zh?"清除筛选":"Clear filters"}</button>
+        <a data-full-search href={zh ? "/zh/search/" : "/search/"}>{zh ? "全文搜索" : "Full-text search"}</a>
       </div>
       <div class="shelf-grid">
         {articles.map((a,i)=>{const cover=getArticleHeroImage(a);return (
-          <article class:list={["shelf-post",{"shelf-lead":i===0}]} data-shelf-post={a.data.category} data-shelf-tags={a.data.tags.join(" ")}>
+          <article class:list={["shelf-post",{"shelf-lead":i===0}]} data-shelf-post={a.data.category} data-keywords={storyKeywords(a)}>
             <a href={`/articles/${getArticleSlug(a)}`}>
               {cover && <img class="post-image" src={cover.src} srcset={cover.srcset} sizes={i===0?"(max-width:680px) 95vw, 46vw":"(max-width:560px) 95vw, (max-width:960px) 50vw, 34vw"} width={cover.width} height={cover.height} alt="" loading={i===0?"eager":"lazy"} decoding="async" />}
               <div class="post-copy"><span class="shelf-eyeline">{i===0 && <>{zh?"最新故事":"LATEST STORY"} <span aria-hidden="true">/</span> </>}{topicLabel(a.data.category,zh)}</span>
@@ -37,35 +38,12 @@ const categories=[...new Set(articles.map(a=>a.data.category))].sort((a,b)=>topi
           </article>
         )})}
       </div>
-      <p class="shelf-empty" data-shelf-empty hidden>{zh?"没有找到故事。换个词，或清除筛选。":"No stories matched. Try another word or clear the filters."}</p>
+      <p class="shelf-empty" data-shelf-empty hidden>{zh ? "书架上没有匹配的文章。试试全文搜索，或清除筛选。" : "No stories matched. Try full-text search or clear the filters."}</p>
     </> : <p class="shelf-empty">{zh?"这里还没有故事。":"There are no stories in this edition yet."}</p>}
   </section>
 </section>
 <script>
-for(const shelf of document.querySelectorAll<HTMLElement>("[data-stories]")){
-  const controls=shelf.querySelector<HTMLElement>("[data-shelf-controls]");
-  const input=shelf.querySelector<HTMLInputElement>("[data-shelf-query]");
-  if(!controls||!input)continue;
-  const select=shelf.querySelector<HTMLSelectElement>("[data-shelf-category]");
-  const count=shelf.querySelector<HTMLElement>("[data-shelf-count]");
-  const empty=shelf.querySelector<HTMLElement>("[data-shelf-empty]");
-  const cards=[...shelf.querySelectorAll<HTMLElement>("[data-shelf-post]")];
-  const zh=shelf.dataset.language==="zh-CN";
-  controls.hidden=false;
-  function show(){
-    const words=(input!.value??"").trim().toLocaleLowerCase(zh?"zh-CN":"en").split(/\s+/).filter(Boolean);
-    let total=0;
-    for(const card of cards){
-      const text=((card.textContent??"")+" "+(card.dataset.shelfTags??"")).toLocaleLowerCase(zh?"zh-CN":"en");
-      card.hidden=!words.every(w=>text.includes(w)) || (!!select?.value && select.value!==card.dataset.shelfPost);
-      total+=Number(!card.hidden);
-    }
-    if(count)count.textContent=zh?`${total} 篇`:`${total} ${total===1?"story":"stories"}`;
-    if(empty)empty.hidden=total!==0;
-  }
-  input.addEventListener("input",show);select?.addEventListener("change",show);
-  shelf.querySelector("[data-shelf-reset]")?.addEventListener("click",()=>{input.value="";if(select)select.value="";show();input.focus()});
-}
+  import "./story-filter";
 </script>
 <style>
 .story-edition{padding-block:clamp(22px,4vw,58px) 56px}
@@ -86,6 +64,8 @@ for(const shelf of document.querySelectorAll<HTMLElement>("[data-stories]")){
 .shelf-toolbar label{display:grid;gap:.24rem;color:var(--muted);font-size:.87rem}.shelf-toolbar label:first-child{flex:1 1 220px;max-width:430px}
 .shelf-toolbar :is(input,select,button){min-height:44px;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);padding:.45rem .65rem;font:inherit}
 .shelf-toolbar button{cursor:pointer}
+.shelf-toolbar a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.shelf-toolbar :is(input,select){min-width:0;font-size:1rem}
 .shelf-caption{margin:clamp(34px,5vw,70px) 0 14px;display:flex;align-items:end;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
 .shelf-caption h2{margin:0;font:810 clamp(1.8rem,4.4vw,3rem)/1.08 var(--font-sans);letter-spacing:-.055em}
 .shelf-caption>div,.post-meta{display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.86rem}

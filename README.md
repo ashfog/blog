@@ -15,7 +15,7 @@
 | About | [About](https://ashfog.com/about/) | [关于](https://ashfog.com/zh/about/) |
 | RSS | [English feed](https://ashfog.com/rss.xml) | [中文 RSS](https://ashfog.com/zh/rss.xml) |
 
-Paired stories link to each other without losing the selected story. The English [Search page](https://ashfog.com/search/) uses Pagefind full-text search; the Chinese site points to the quick story filter. The games run without an account. The firefly high score stays in the browser.
+Paired stories link to each other without losing the selected story. Each homepage shows the eight latest stories. The full shelf accepts titles, descriptions, categories and bilingual tags. Pagefind searches the complete text in [English](https://ashfog.com/search/) and [Chinese](https://ashfog.com/zh/search/) after a production build. Each story suggests further reading in the same language. The games run without an account. The firefly high score stays in the browser.
 
 ## Develop locally
 
@@ -39,7 +39,7 @@ Run `pnpm run build` before publishing, and use `pnpm run preview` to inspect th
 | [site.config.json](site.config.json) · [schema](schemas/site-config.schema.json) | Public identity, domain, language and navigation, publisher/contact, theme, colors and links |
 | [src/config/site.ts](src/config/site.ts) | Loads the validated site configuration |
 | [src/themes/ashfog-playroom/](src/themes/ashfog-playroom/) | Playroom homepage, Stories and Topics views, About, and games |
-| [src/themes/registry.ts](src/themes/registry.ts) | Active theme registry; Ember, Gallery, Horizon, Humanist and Editorial remain selectable legacy themes |
+| [src/themes/ashfog-playroom/theme.json](src/themes/ashfog-playroom/theme.json) | Playroom is the only theme. It supports light and dark modes. |
 | [src/pages/](src/pages/) · [src/layouts/](src/layouts/) | Public routes and shared page structure, navigation, language links and metadata |
 | [src/content/articles/](src/content/articles/) · [src/content.config.ts](src/content.config.ts) | Stories and strict frontmatter schema |
 | [public/images/articles/](public/images/articles/) · [public/images/themes/playroom/](public/images/themes/playroom/) | Story-specific covers/figures and Playroom art |

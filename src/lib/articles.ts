@@ -1,15 +1,8 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { siteConfig } from "../config/site";
 import { categoryLabels } from "./categories";
-export { categoryLabels } from "./categories";
 
 export type ArticleEntry = CollectionEntry<"articles">;
-
-export interface ArticleDateGroup {
-  key: string;
-  label: string;
-  articles: ArticleEntry[];
-}
 
 export interface ActiveArticleCategory {
   slug: string;
@@ -47,82 +40,6 @@ export function articleReadingMinutes(article: ArticleEntry) {
     .split(/\s+/u)
     .filter(Boolean).length;
   return Math.max(1, Math.ceil(cjkCharacters / 500 + nonCjkWords / 220));
-}
-
-function getSiteDateParts(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: siteConfig.site.timezone
-  }).formatToParts(date);
-  return Object.fromEntries(parts.map((part) => [part.type, part.value])) as Record<string, string>;
-}
-
-function getSiteDateKey(date: Date) {
-  const parts = getSiteDateParts(date);
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-function getSiteMonthKey(date: Date) {
-  const parts = getSiteDateParts(date);
-  return `${parts.year}-${parts.month}`;
-}
-
-export function getArticlesFromLatestDays(articles: ArticleEntry[], days = 3) {
-  if (articles.length === 0 || days < 1) return [];
-  const latestKey = getSiteDateKey(articles[0].data.publishedAt);
-  const firstDay = new Date(`${latestKey}T00:00:00Z`);
-  firstDay.setUTCDate(firstDay.getUTCDate() - (days - 1));
-  const firstKey = firstDay.toISOString().slice(0, 10);
-  return articles.filter((article) => {
-    const key = getSiteDateKey(article.data.publishedAt);
-    return key >= firstKey && key <= latestKey;
-  });
-}
-
-export function groupArticlesByDay(articles: ArticleEntry[]): ArticleDateGroup[] {
-  const groups = new Map<string, ArticleEntry[]>();
-
-  for (const article of articles) {
-    const key = getSiteDateKey(article.data.publishedAt);
-    const group = groups.get(key) ?? [];
-    group.push(article);
-    groups.set(key, group);
-  }
-
-  return [...groups.entries()].map(([key, groupedArticles]) => ({
-    key,
-    label: new Intl.DateTimeFormat(siteConfig.site.locale, {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: siteConfig.site.timezone
-    }).format(groupedArticles[0].data.publishedAt),
-    articles: groupedArticles
-  }));
-}
-
-export function groupArticlesByMonth(articles: ArticleEntry[]): ArticleDateGroup[] {
-  const groups = new Map<string, ArticleEntry[]>();
-
-  for (const article of articles) {
-    const key = getSiteMonthKey(article.data.publishedAt);
-    const group = groups.get(key) ?? [];
-    group.push(article);
-    groups.set(key, group);
-  }
-
-  return [...groups.entries()].map(([key, groupedArticles]) => ({
-    key,
-    label: new Intl.DateTimeFormat(siteConfig.site.locale, {
-      year: "numeric",
-      month: "long",
-      timeZone: siteConfig.site.timezone
-    }).format(groupedArticles[0].data.publishedAt),
-    articles: groupedArticles
-  }));
 }
 
 export function getActiveArticleCategories(

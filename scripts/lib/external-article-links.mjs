@@ -26,12 +26,18 @@ function setHtmlAttribute(tag, name, value) {
   return tag.replace(/>$/u, ` ${name}="${value}">`);
 }
 
-export function transformExternalArticleLinks(html, siteUrl) {
+export function transformExternalArticleLinks(html, siteUrl, dimensions = new Map()) {
   let externalLinkCount = 0;
   const match = html.match(articleProsePattern);
   if (!match) return { html, articleProseFound: false, externalLinkCount };
 
-  const transformedProse = match[2].replace(/<a\b[^>]*>/giu, (tag) => {
+  const transformedProse = match[2].replace(/<(?:a|img)\b[^>]*>/giu, (tag) => {
+    if (/^<img\b/iu.test(tag)) {
+      const size = dimensions.get(getHtmlAttribute(tag, "src"));
+      let image = setHtmlAttribute(setHtmlAttribute(tag, "loading", "lazy"), "decoding", "async");
+      if (size) image = setHtmlAttribute(setHtmlAttribute(image, "width", size.width), "height", size.height);
+      return image;
+    }
     const href = getHtmlAttribute(tag, "href");
     if (!href || !isExternalHttpHref(href, siteUrl)) return tag;
 

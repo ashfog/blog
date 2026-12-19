@@ -6,7 +6,7 @@ export async function GET(context: { site: URL }) {
   const articles = (await getArticles(true)).filter((article) => article.data.translationOf);
   return rss({
     title: `${siteConfig.site.shortName} 中文`,
-    description: siteConfig.theme.id === "ashfog-playroom" ? siteConfig.playroomChinese?.description ?? siteConfig.site.description : siteConfig.site.description,
+    description: siteConfig.playroomChinese?.description ?? siteConfig.site.description,
     site: context.site,
     items: articles.map((article) => ({
       title: article.data.title,
