@@ -1,0 +1,145 @@
+---
+import type { Interaction } from "../../lib/magazine";
+interface Props { block: Extract<Interaction, { type: "music" }>; isZh: boolean }
+const { block, isZh: zh } = Astro.props;
+const { notes, tempo, id } = block;
+const pitches = ["–", "C4", "D4", "E4", "G4", "A4"];
+const split = Math.ceil(notes.length / 2);
+const number = (n: number) => String(n).padStart(2, "0");
+---
+<figure class="music" data-music data-tempo={tempo} data-locale={zh ? "zh" : "en"}>
+  <figcaption>
+    <div class="kicker" data-pagefind-ignore>
+      <svg viewBox="0 0 34 22" width="34" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <path d="M2 10v3M8 5v12M14 8v6M20 2v18M26 6v10M32 10v3" />
+      </svg>
+      {zh ? "纸带八音盒" : "Paper music box"}
+      <span>{tempo} BPM</span>
+    </div>
+    <strong>{block.title}</strong>
+    <div class="scene">{block.text}</div>
+  </figcaption>
+  <div class="score" style={`--length:${notes.length};--split:${split}`} data-pagefind-ignore
+    role="group" aria-label={zh ? "打孔纸带" : "Piano roll"} aria-describedby={`music-${id}-guide`}>
+    {[0, split].map((offset) => (
+      <div class="strip">
+        <div class="scale" aria-hidden="true">
+          {[5,4,3,2,1].map(n => <span>{pitches[n]}</span>)}
+        </div>
+        {notes.slice(offset, offset + split).map((note, i) => (
+          <div class="beat" data-note={note}>
+            <span class="index" aria-hidden="true">{number(offset+i+1)}</span>
+            {[5,4,3,2,1].map(n => (
+              <button type="button" data-pitch={n} aria-pressed={note === n} tabindex="-1" disabled
+                aria-label={zh ? `第 ${offset+i+1} 拍，${pitches[n]}` : `Beat ${offset+i+1}, ${pitches[n]}`}></button>
+            ))}
+            <span class="readout">{pitches[note]}</span>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+  <div class="panel" data-pagefind-ignore>
+    <div class="controls" hidden>
+      <button type="button" data-play>
+        <span class="action" aria-hidden="true"></span>
+        <span data-action>{zh ? "播放" : "Play"}</span>
+      </button>
+      <button type="button" data-restore>{zh ? "还原" : "Restore"}</button>
+      <label>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M2 7H5L10 3V17L5 13H2ZM13 7Q16 10 13 13M16 4Q21 10 16 16"/>
+        </svg>
+        <input type="range" min="0" max="100" value="45" aria-label={zh ? "音量" : "Volume"} />
+      </label>
+    </div>
+    <div id={`music-${id}-guide`} class="guide">
+      {zh ? "从左往右，每列一拍。短横线表示休止。" : "Read left to right, one beat per column. A dash marks a rest."}
+      <span hidden>{zh ? " 点一下打孔，点同一个孔留白。也可用方向键移动，空格打孔。" : " Tap to punch, tap again for a rest. Or move with the arrow keys and press Space."}</span>
+    </div>
+    <div class="message" role="status"></div>
+  </div>
+</figure>
+<script>
+  import { initMusicBox } from "./music-box";
+  for (const box of document.querySelectorAll<HTMLElement>("[data-music]")) initMusicBox(box);
+</script>
+<style>
+  .music {
+    --plum: #301f42; --paper: #fff1ce; --hot: #ff9e65;
+    margin: 1.75em auto; container-type: inline-size; overflow: hidden;
+    font: 500 .95rem/1.5 var(--font-sans); color: #fff7e7; border: 1px solid var(--line-strong);
+    background: linear-gradient(120deg,#472a62,#251932 70%); border-radius: 20px;
+  }
+  .music [hidden] { display: none; }
+  figcaption, .panel { padding: 18px clamp(14px,4cqi,30px); }
+  .kicker, .controls, label, .controls button { display: flex; align-items: center; gap: 10px; }
+  .kicker { color: var(--hot); text-transform: uppercase; font: 700 .78rem var(--play-mono); letter-spacing: .09em; }
+  .kicker span { margin-inline-start: auto; white-space: nowrap; }
+  figcaption strong { display: block; margin-top: 10px; font: 750 clamp(1.15rem,4cqi,1.55rem)/1.3 var(--font-sans); letter-spacing: -.02em; }
+  .scene { color: #efe0f4; margin-top: 6px; font: 500 1rem/1.6 var(--font-serif); }
+  .score {
+    --row: clamp(39px,6cqi,48px);
+    --gutter: clamp(29px,6cqi,48px);
+    display: grid; grid-template-columns: var(--gutter) repeat(var(--length),minmax(0,1fr));
+    padding-right: 5px; background: var(--paper); color: var(--plum);
+    font: 740 .78rem/1 var(--play-mono); letter-spacing: .03em; user-select: none; isolation:isolate;
+  }
+  .strip { display: contents; }
+  .strip + .strip .scale { display: none; }
+  .scale, .beat { display: grid; grid-template-rows: 35px repeat(5,var(--row)) 35px; position: relative; }
+  .scale { color: #85482f; font-size: .74rem; }
+  .scale::before { content: ""; }
+  .score span { display: grid; place-items: center; }
+  .beat { background: linear-gradient(to right,#bc885f55 1px, transparent 1px); }
+  .beat[data-current] { background-color: #ffb766; box-shadow: inset 0 3px var(--plum), inset 0 -3px var(--plum); }
+  .index { color: #804c38; padding-top: 6px; }
+  .readout { padding-bottom: 6px; }
+  .index::before, .readout::after {
+    content: ""; height: 5px; position: absolute; top: 3px; width: 100%;
+    background: radial-gradient(circle, var(--plum) 2px, transparent 2.5px) center / 33.333% 5px;
+  }
+  .readout::after { top: auto; bottom: 3px; }
+  .beat button {
+    appearance: none; opacity: 1; border-radius: 0;
+    border: 0; margin: 0; padding: 0; display: grid; place-items: center; min-width: 0;
+    background: linear-gradient(transparent calc(50% - .5px), #cda983 calc(50% - .5px) calc(50% + .5px), transparent 0);
+  }
+  .beat button::after {
+    content: ""; box-sizing: border-box; width: 6px; height: 6px; border-radius: 50%;
+    background: #ae8465; box-shadow: 0 0 0 3px var(--paper);
+  }
+  .beat button[aria-pressed="true"]::after {
+    width: 22px; height: 22px; background: var(--plum);
+    box-shadow: inset 1px 3px 0 #170d23, 0 2px 0 #fffdf2, 0 0 0 3px #dcad71;
+  }
+  .beat[data-current] button[aria-pressed="true"]::after { background: var(--play-lime); border: 3px solid var(--plum); box-shadow: none; }
+  .music button:enabled, input { cursor: pointer; touch-action: manipulation; }
+  .music button:focus-visible, .music input:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+  .music .beat button:focus-visible { outline-color: #662978; outline-offset: -4px; border-radius: 9px; }
+  @media (hover: hover) { .beat button:enabled:hover { background-color: #fc81434a; } }
+  .controls { flex-wrap: wrap; margin-bottom: 10px; gap: 8px; }
+  .controls button { border-radius: 999px; font: 700 .9rem var(--font-sans); min-height: 44px; border: 1px solid #bc9bcd;
+    justify-content: center; color: inherit; background: transparent; padding: 0 clamp(10px,3cqi,24px); }
+  .controls [data-play] { color: var(--plum); background: var(--play-lime); border-color: transparent; }
+  .action { border-block: 7px solid transparent; border-left: 11px solid; }
+  [data-playing] .action { width: 12px; height: 12px; background: currentColor; border: 0; border-radius: 1px; }
+  .controls button:hover { box-shadow: inset 0 0 0 2px currentColor; }
+  label { gap: 6px; flex: 1 1 84px; max-width: 150px; margin-inline-start: auto; color: #efdffa; }
+  input { min-width: 0; flex: 1; width: 100%; accent-color: var(--play-orange); height: 44px; margin: 0; }
+  .guide { color: #e3cfea; font-size: .87rem; }
+  .message { font-size: .86rem; color: var(--play-lime); }
+  .message:not(:empty) { margin-top: 5px; }
+  @container (max-width: 559px) {
+    .score { display: block; padding-right: 0; background: transparent; }
+    .strip { display: grid; grid-template-columns: var(--gutter) repeat(var(--split),minmax(0,1fr)); background: var(--paper); padding-right: 4px; }
+    .strip + .strip { margin-top: 8px; }
+    .strip + .strip .scale { display: grid; }
+  }
+  @media print {
+    .music { color: black; background: white; }
+    .scene, .kicker, .guide { color: black; }
+    .controls, .message, .guide span { display: none; }
+    .score { print-color-adjust: exact; }
+  }
+</style>

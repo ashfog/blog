@@ -1,0 +1,215 @@
+---
+import type { Interaction } from "../../lib/magazine";
+
+interface Props { block: Extract<Interaction, { type: "lens" }>; isZh: boolean }
+const { block, isZh } = Astro.props;
+const hint = `lens-hint-${block.id}`;
+const number = (i: number) => String(i + 1).padStart(2, "0");
+---
+
+<figure class="lens" data-lens style={`--zoom:${block.zoom}`}>
+  <figcaption>{block.title}</figcaption>
+  <div class="camera">
+    <div class="plane" role="group" aria-label={block.title} aria-describedby={hint}>
+      <img src={block.image.src} alt={block.image.alt} loading="lazy" decoding="async" draggable="false" />
+      <div class="detail">
+        {block.reveal && <img src={block.reveal.src} alt={block.reveal.alt} loading="lazy" decoding="async" draggable="false" />}
+      </div>
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M60 0v8M60 120v-8M0 60h8M120 60h-8M17.6 17.6l4 4m80.8-4-4 4m-80.8 80.8 4-4m80.8 4-4-4" />
+          <circle cx="60" cy="60" r="2" stroke-width="1" />
+        </svg>
+      </div>
+    </div>
+    <div class="meter" aria-hidden="true" data-pagefind-ignore>
+      <b>{block.zoom}×</b>
+      <i></i>
+      <span>X <span data-x></span></span>
+      <span>Y <span data-y></span></span>
+    </div>
+  </div>
+  <div class="guide" data-pagefind-ignore>
+    <span id={hint}>{isZh ? "点按画面、拖动镜片，或用方向键移动。" : "Tap the image, drag the lens or use the arrow keys."}</span>
+    <button class="reset" type="button">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M2 3v6h6M3 8a7 7 0 1 1 1 6" />
+      </svg>
+      {isZh ? "重置" : "Reset"}
+    </button>
+  </div>
+  <div class="stops" role="group" aria-label={isZh ? "观察点" : "Points of interest"} data-pagefind-ignore>
+    {block.points.map((point, i) => (
+      <button type="button" data-x={point.x} data-y={point.y}>
+        <b>{number(i)}</b>{point.title}
+      </button>
+    ))}
+  </div>
+  <div class="notes" aria-live="polite" aria-atomic="true">
+    {block.points.map((point, i) => (
+      <div class="note">
+        <strong>{number(i)} · {point.title}</strong>
+        {point.text}
+      </div>
+    ))}
+    <div class="free" data-pagefind-ignore>{isZh ? "自由观察中。选一个观察点，看看那里藏着什么。" : "Looking around. Choose a point above to read its note."}</div>
+  </div>
+</figure>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>("[data-lens]")) {
+    if (!CSS.supports("clip-path", "circle(10px at 50% 50%)")) continue;
+    const plane = figure.querySelector<HTMLElement>(".plane")!;
+    const images = plane.querySelectorAll("img");
+    const detail = plane.querySelector<HTMLElement>(".detail")!;
+    const notes = figure.querySelectorAll<HTMLElement>(".note");
+    const xMeter = figure.querySelector<HTMLElement>(".meter [data-x]")!;
+    const yMeter = figure.querySelector<HTMLElement>(".meter [data-y]")!;
+    const stops = Array.from(figure.querySelectorAll<HTMLButtonElement>(".stops button"), button => ({
+      button, x: Number(button.dataset.x), y: Number(button.dataset.y)
+    }));
+
+    // A separate image is only needed when the author supplies a second layer.
+    if (images.length === 1) detail.style.backgroundImage = `url("${images[0].src}")`;
+    let x = 0, y = 0, selected = -1;
+    const clamp = (n: number) => Math.max(0, Math.min(100, n));
+    function aim(left: number, top: number, index?: number) {
+      x = clamp(left);
+      y = clamp(top);
+      plane.style.setProperty("--x", x + "%");
+      plane.style.setProperty("--y", y + "%");
+      xMeter.textContent = Math.round(x) + "%";
+      yMeter.textContent = Math.round(y) + "%";
+      // Moving freely never snaps the lens; show the nearest note only close to its mark.
+      if (index === undefined) {
+        let distance = 5;
+        index = -1;
+        for (const [i, stop] of stops.entries()) {
+          const d = Math.hypot(stop.x - x, stop.y - y);
+          if (d < distance) { distance = d; index = i; }
+        }
+      }
+      if (index === selected) return;
+      selected = index;
+      stops.forEach(({ button }, i) => {
+        button.setAttribute("aria-pressed", String(selected === i));
+        notes[i].toggleAttribute("data-selected", selected === i);
+      });
+      figure.toggleAttribute("data-free", selected === -1);
+    }
+    function visit(i: number) { aim(stops[i].x, stops[i].y, i); }
+    stops.forEach(({ button }, i) => button.addEventListener("click", () => visit(i)));
+    figure.querySelector(".reset")!.addEventListener("click", () => visit(0));
+
+    plane.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const step = event.shiftKey ? 10 : 2;
+      switch (event.key) {
+        case "ArrowLeft": aim(x - step, y); break;
+        case "ArrowRight": aim(x + step, y); break;
+        case "ArrowUp": aim(x, y - step); break;
+        case "ArrowDown": aim(x, y + step); break;
+        case "Home": visit(0); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+
+    function locate(event: PointerEvent) {
+      const box = plane.getBoundingClientRect();
+      aim(100 * (event.clientX - box.left) / box.width, 100 * (event.clientY - box.top) / box.height);
+    }
+    let dragging = false;
+    plane.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0 || !figure.hasAttribute("data-ready")) return;
+      plane.setPointerCapture(event.pointerId);
+      // Touching the photograph itself may be the beginning of a page scroll.
+      dragging = event.pointerType !== "touch" || (event.target as Element).closest(".ring") !== null;
+      if (dragging) locate(event);
+    });
+    plane.addEventListener("pointermove", event => {
+      if (dragging && plane.hasPointerCapture(event.pointerId)) locate(event);
+    });
+    plane.addEventListener("pointerup", event => {
+      if (plane.hasPointerCapture(event.pointerId)) locate(event);
+    });
+    plane.addEventListener("lostpointercapture", () => { dragging = false; });
+
+    visit(0);
+    plane.tabIndex = 0;
+    figure.dataset.ready = "";
+    // If an image is unavailable, keep the original captions and descriptions.
+    const fallback = () => {
+      delete figure.dataset.ready;
+      plane.removeAttribute("tabindex");
+    };
+    for (const image of images) {
+      image.addEventListener("error", fallback);
+      if (image.complete && image.naturalWidth === 0) fallback();
+    }
+  }
+</script>
+
+<style>
+  .lens { margin: 2em auto; container-type: inline-size; color: var(--ink); font: 500 1rem/1.55 var(--font-sans); }
+  figcaption { margin-bottom: .85rem; font-size: clamp(1.12rem, 3.8cqi, 1.45rem); line-height: 1.25; font-weight: 760; }
+  .lens img { width: 100%; margin: 0; border: 0; height: auto; border-radius: 10px; }
+  .detail img { margin-top: 10px; }
+  .meter, .ring, .guide, .stops, .free { display: none; }
+  .note, .free { padding-top: .85rem; font: 400 1.04rem/1.72 var(--font-serif); color: var(--muted); }
+  .note strong { display: block; color: var(--ink); font: 700 .96rem/1.55 var(--font-sans); }
+  @media screen {
+    [data-ready] .camera {
+      padding: 8px 8px 0; border-radius: 17px; background: #20182c;
+      box-shadow: 0 0 0 1px #8b718c66, inset 0 1px 0 #ffffff27;
+    }
+    [data-ready] .plane {
+      --diameter: clamp(104px, 39cqi, 232px);
+      position: relative; overflow: hidden; border-radius: 10px; isolation: isolate;
+      cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none;
+    }
+    [data-ready] .plane:focus-visible { box-shadow: 0 0 0 3px var(--play-lime); }
+    [data-ready] .plane img { border-radius: 0; margin: 0; }
+    [data-ready] .plane > img { filter: brightness(.79) saturate(.88); }
+    /* Clip before scaling. The optical centre stays on the same pixel even at the edges. */
+    [data-ready] .detail {
+      position: absolute; inset: 0; pointer-events: none; background: #20182c center / 100% 100% no-repeat;
+      transform-origin: var(--x) var(--y); transform: scale(var(--zoom));
+      clip-path: circle(calc(var(--diameter) / 2 / var(--zoom)) at var(--x) var(--y));
+    }
+    [data-ready] .detail img { height: 100%; }
+    [data-ready] .ring {
+      display: block; position: absolute; top: var(--y); left: var(--x); transform: translate(-50%, -50%);
+      width: var(--diameter); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none;
+      color: #fff9e9; background: linear-gradient(130deg, #fffbe94d, transparent 27%, transparent 78%, #ffeac233);
+      box-shadow: inset 0 0 12px #1a112c55, 0 0 0 2px #fff7e9, 0 0 0 5px #1e162e, 0 0 0 6px #d9fb79, 0 8px 19px #12092488;
+    }
+    .ring svg { width: 100%; height: 100%; filter: drop-shadow(0 0 1px #21152d); pointer-events: none; }
+    [data-ready] .plane:active .ring { cursor: grabbing; }
+    [data-ready] .meter {
+      display: flex; align-items: center; gap: .8rem; padding: 10px 6px; color: #fff7ec;
+      font: 600 .78rem/1.2 var(--play-mono); font-variant-numeric: tabular-nums;
+    }
+    .meter b { font-size: .92rem; color: var(--play-lime); }
+    .meter i {
+      flex: 1; height: 12px;
+      background: repeating-linear-gradient(90deg,#f4eaffaa 0 1px,transparent 1px 35px),
+        repeating-linear-gradient(90deg,#f4eaff66 0 1px,transparent 1px 7px) 0 100% / auto 50% no-repeat;
+    }
+    .meter span span { display: inline-block; min-width: 4ch; color: var(--play-orange); text-align: right; }
+    [data-ready] .guide { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding-block: 5px; font-size: .85rem; color: var(--muted); }
+    button {
+      display: inline-flex; justify-content: center; gap: 7px; align-items: center;
+      max-width: 100%; min-height: 44px; padding: 6px 13px; color: var(--ink); cursor: pointer;
+      background: var(--surface); border: 1px solid var(--line-strong); border-radius: 22px; font: 680 .9rem/1.4 var(--font-sans);
+    }
+    .reset { flex: none; color: var(--accent); background: none; border: 0; padding-inline: 4px; }
+    .reset:hover { text-decoration: underline; }
+    [data-ready] .stops { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stops b { font: 650 .8rem/1 var(--play-mono); }
+    .stops button:hover { border-color: var(--accent); }
+    .stops button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    [data-ready] .note:not([data-selected]), [data-ready] .note strong { display: none; }
+    [data-ready][data-free] .free { display: block; }
+  }
+</style>

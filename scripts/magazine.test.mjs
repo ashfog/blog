@@ -5,6 +5,7 @@ import { parseFrontmatter } from "astro/markdown";
 import { interactions, interactionPlan } from "../src/lib/magazine.ts";
 import { magazineLayout } from "../src/lib/magazine-layout.mjs";
 import { project, angleFromPoint, shadowText } from "../src/components/magazine/light.mjs";
+import { routeMap } from "../src/components/magazine/branch-route.ts";
 
 const desk = { id: "desk", type: "shadow", title: "Borrow a lamp", angle: 300, elevation: 28 };
 const image = { src: "/images/articles/example/walk.webp", alt: "A short walk." };
@@ -20,8 +21,18 @@ const compare = { id: "bridge", type: "compare", title: "Then and now",
 const step = { label: "First", title: "Set out", text: "Take a walk." };
 const steps = { id: "walk", type: "steps", title: "Go for a walk", items: [step, { ...step, image }] };
 
-test("all five block types round-trip, including steps with and without images", () => {
-  const all = [desk, quiz, map, compare, steps];
+const fold = { type: "fold", id: "post", title: "Open the letter", label: "Tuesday",
+  opening: "Dear Mum,", inside: ["It rained.", "We stayed in."], closing: "Love, A." };
+const lens = { ...map, type: "lens", id: "lens", zoom: 2.5 };
+const music = { type: "music", id: "waltz", title: "Try it", text: "A note for a raindrop", tempo: 112, notes: [1,3,4,0,5,4,2,1] };
+const fork = { type: "branch", id: "fork", title: "Which way?", scenes: [
+  { id: "hall", title: "Meet me", text: "Take your pick", choices: [{label: "Left", to: "door"}, {label:"Right", to:"home"}] },
+  { id: "door", title: "The door", text: "Turn the key", choices: [{ label: "Open", to: "home" }] },
+  { id: "home", title: "Home", text: "Welcome!" }
+] };
+const all = [desk, quiz, map, compare, steps, fold, lens, music, fork];
+
+test("all nine block types round-trip, including steps with and without images", () => {
   assert.deepEqual(interactions.parse(all), all);
 });
 
@@ -46,10 +57,53 @@ test("magazine skill links resolve within the portable skill and its examples pa
       }
     }
   }
-  for (const block of [desk, quiz, map, compare, steps]) {
+  for (const block of all) {
     assert.ok(examples.some(example => example.type === block.type), "Missing skill example for " + block.type);
   }
   assert.ok(examples.some(example => example.receipt), "Missing receipt example");
+});
+
+test("stories can rejoin or end independently, but every path must be finite and reachable", () => {
+  const [hall, door, home] = fork.scenes;
+  const left = { ...door, choices: undefined };
+  assert.ok(interactions.safeParse([{ ...fork, scenes: [hall, left, home] }]).success);
+  const go = to => ({ ...door, choices: [{label:"Go", to}] });
+  for (const scenes of [
+    [], [hall, door, home, home], [hall, door, home, {...home, id:"unused"}],
+    [hall, go("hall"), home], [hall, go("door"), home], [hall, go("absent"), home],
+    [{...hall, choices:[hall.choices[0]]}, door, home],
+    [{...hall, choices:[hall.choices[0],hall.choices[0]]}, door, home],
+    [hall, door, {...home, choices:[]}]
+  ]) assert.equal(interactions.safeParse([{...fork, scenes}]).success, false);
+  const [a,c,b] = routeMap([hall,home,door]);
+  assert.ok(a.x < b.x && b.x < c.x);
+  const [origin,first,second] = routeMap([hall,left,home]);
+  assert.ok(first.x === second.x && first.y !== second.y && origin.x < first.x);
+});
+
+test("new reading controls keep mechanics identical across translations", () => {
+  const story = structuredClone(fork);
+  story.scenes[0].choices[0].label = "向左";
+  story.scenes[2].text = "到家了。";
+  const translate = { ...fold, label:"星期二", opening:"妈妈", inside:["下雨了。","我们没出门。"], closing:"想你" };
+  const original = interactionPlan([fork, fold, lens, music]);
+  assert.equal(original, interactionPlan([story,translate,lens,{...music,text:"雨点"}]));
+  story.scenes[0].choices.reverse();
+  for (const change of [story,{...fold,inside:["一段"]},{...lens,zoom:2},{...lens,reveal:image},
+    {...music,tempo:90},{...music,notes:[...music.notes].reverse()}]) {
+    assert.notEqual(original, interactionPlan([fork,fold,lens,music].map(b => b.id === change.id ? change : b)));
+  }
+});
+
+test("fold, lens and music controls reject empty, out-of-range or inert content", () => {
+  const valid = { ...lens, zoom: 1, reveal: { ...image, src: compare.after.src } };
+  assert.ok(interactions.safeParse([valid]).success);
+  for (const bad of [{...fold, inside:[]},{...fold, inside:[" "]},{...fold, inside:Array(7).fill("Hi")},
+    {...lens, zoom:1},{...lens,zoom:1,reveal:image},{...lens,zoom:4.1},{...lens,points:[]},
+    {...lens, reveal: {...image,src:"https://example.org/hidden.webp"}},
+    {...music,tempo:54},{...music,tempo:161},{...music,tempo:90.1},{...music,notes:[1]},
+    ...[0,6,-1,2.5].map(pitch => ({...music,notes:Array(8).fill(pitch)})),{...music,notes:Array(13).fill(1)}
+  ]) assert.equal(interactions.safeParse([bad]).success, false);
 });
 
 test("unknown types, duplicate IDs, bad bounds and stray fields fail the schema", () => {

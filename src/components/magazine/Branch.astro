@@ -1,0 +1,150 @@
+---
+import type { Interaction } from "../../lib/magazine";
+import { routeMap } from "./branch-route";
+interface Props {
+  block: Extract<Interaction, { type: "branch" }>;
+  isZh: boolean;
+}
+const { block, isZh: zh } = Astro.props;
+const { scenes } = block;
+const nodes = routeMap(scenes);
+const destination = (id: string) => scenes.findIndex(scene => scene.id === id);
+const number = (i: number) => String(i + 1).padStart(2, "0");
+const caption = `route-${block.id}`;
+const edges = scenes.flatMap(({choices}, i) => (choices ?? []).map(({to}) => {
+  const j = destination(to);
+  const a = nodes[i], b = nodes[j];
+  const mid = (a.x + b.x) / 2;
+  return { from: i, to: j, d: `M${a.x} ${a.y} C${mid} ${a.y},${mid} ${b.y},${b.x} ${b.y}` };
+}));
+---
+<figure class="route" data-branch aria-labelledby={caption}>
+  <figcaption id={caption}>{block.title}</figcaption>
+  <div class="folio">
+    <svg class="sky" viewBox="0 0 700 180" aria-hidden="true">
+      {Array.from({ length: 84 }, (_, i) =>
+        <circle cx={(i*97+6)%700} cy={(i*i*7+i*23+12)%171} r={i%4===0 ? 1.3 : .8} opacity={.25 + (i%6)*.12} fill="#fff3ca"/>)}
+      <path fill="#ffcb8a" d="M77 18a17 17 0 1 0 24 22A20 20 0 1 1 77 18Z" />
+      <path fill="#8e6dbe" d="M0 143L75 122 103 141 128 133 212 160 283 148 323 161 393 142 462 156 589 119 666 146 700 131V180H0Z" opacity=".5"/>
+      <path fill="#332043" d="M0 151L35 143 132 162 253 144 357 170 441 150 481 159 525 147 568 157 658 133 700 150V180H0Z"/>
+      <path fill="#21172e" d="M0 160Q86 146 235 168T484 167T700 151V180H0Z"/>
+      {edges.map(edge => <path class="edge" data-from={edge.from} data-to={edge.to} d={edge.d} />)}
+      {nodes.map(({x, y}) => <g class="stop" transform={`translate(${x} ${y})`}>
+        <circle class="halo" r="17"/>
+        <circle class="pin" r="6.2"/>
+      </g>)}
+    </svg>
+    <div class="sheet">
+      {scenes.map((scene, i) => (
+        <div class="scene">
+          <div class="chapter" tabindex="-1" role="heading" aria-level="3">
+            <span>{number(i)}</span>
+            <strong>{scene.title}</strong>
+            {!scene.choices && <small>{zh ? "终章" : "END"}</small>}
+          </div>
+          <div class="copy">{scene.text}</div>
+          {scene.choices && <div class="paths">
+            {scene.choices.map(({label, to}) => (
+              <>
+                <button hidden type="button" data-go={destination(to)}>
+                  {label}<span aria-hidden="true">↗</span>
+                </button>
+                <div class="paper-link">{label} → {number(destination(to))} {scenes[destination(to)].title}</div>
+              </>
+            ))}
+          </div>}
+        </div>
+      ))}
+    </div>
+    <div class="return" hidden data-pagefind-ignore>
+      <button type="button" data-back>← {zh ? "退回一步" : "Step back"}</button>
+      <button type="button" data-start>↺ {zh ? "从头读" : "Restart"}</button>
+    </div>
+  </div>
+</figure>
+
+<script>
+  for (const book of document.querySelectorAll<HTMLElement>("[data-branch]")) {
+    const scenes = Array.from(book.querySelectorAll<HTMLElement>(".scene"));
+    const paths = book.querySelectorAll<SVGPathElement>(".edge");
+    const stops = book.querySelectorAll<SVGGElement>(".stop");
+    const back = book.querySelector<HTMLButtonElement>("[data-back]")!;
+    const start = book.querySelector<HTMLButtonElement>("[data-start]")!;
+    const history = [0];
+    function show(focus = true) {
+      const current = history[history.length - 1];
+      scenes.forEach((scene, i) => { scene.hidden = i !== current; });
+      paths.forEach(path => {
+        const pos = history.indexOf(Number(path.dataset.from));
+        path.classList.toggle("taken", pos !== -1 && history[pos+1] === Number(path.dataset.to));
+      });
+      stops.forEach((stop, i) => {
+        stop.classList.toggle("past", history.includes(i));
+        stop.classList.toggle("here", i === current);
+      });
+      start.disabled = back.disabled = history.length === 1;
+      if (focus) {
+        const heading = scenes[current].querySelector<HTMLElement>(".chapter")!;
+        heading.focus({ preventScroll: true });
+        const box = heading.getBoundingClientRect();
+        if (box.top < 118 || box.bottom > window.innerHeight) {
+          heading.scrollIntoView({block:"start"});
+        }
+      }
+    }
+    for (const choice of book.querySelectorAll<HTMLButtonElement>("[data-go]")) {
+      choice.addEventListener("click", () => {
+        history.push(Number(choice.dataset.go));
+        show();
+      });
+      choice.hidden = false;
+    }
+    back.addEventListener("click", () => { history.pop(); show(); });
+    start.addEventListener("click", () => { history.length = 1; show(); });
+    show(false);
+    book.querySelector<HTMLElement>(".return")!.hidden = false;
+    book.dataset.ready = "";
+  }
+</script>
+
+<style>
+  .route { color: var(--ink); margin: 1.8em 0; font: 500 1rem/1.5 var(--font-sans); }
+  figcaption { font-weight: 780; font-size: 1.24rem; line-height: 1.34; margin-bottom: .8rem; letter-spacing: -.025em; }
+  .folio { overflow: hidden; border-radius: 18px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .sky { display: block; width: 100%; background: radial-gradient(ellipse at 72% 180%,#ff925a,transparent 61%), linear-gradient(171deg,#181229 12%,#4d3272 70%,#b45d76); }
+  .edge { stroke: #e9d7ee; stroke-dasharray: 4 8; stroke-width: 2; stroke-linecap: round; fill: none; }
+  .edge.taken { stroke: #e0ff78; stroke-width: 3; stroke-dasharray: none; }
+  .stop .pin { stroke: #20132c; stroke-width: 2; fill: #ecdfff; }
+  .stop.past .pin { fill: #e0ff78; }
+  .halo { fill: none; }
+  .here .halo { fill: #ffb46a44; stroke: #ffbd73; stroke-width: 1.6; }
+  .here .pin { fill: #ffc974; stroke: #fff4db; }
+  .sheet { padding: clamp(16px,4vw,30px); }
+  .scene + .scene { margin-top: 1.2rem; }
+  .chapter { display: flex; align-items: center; gap: .68rem; scroll-margin-top: 8rem; }
+  .chapter strong { letter-spacing: -.025em; font-size: clamp(1.16rem,3.3vw,1.5rem); line-height: 1.28; }
+  .chapter span, small { font: bold .85rem/1.4 var(--play-mono); color: var(--accent); flex: none; }
+  .chapter span { background: var(--accent-soft); padding: 4px 8px; border-radius: 5px; }
+  small { margin-left: auto; letter-spacing: .1em; color: var(--play-coral); }
+  .copy { white-space: pre-line; font: 400 1.08rem/1.78 var(--font-serif); margin-top: .9rem; }
+  .paths { display: grid; gap: .65rem; margin-top: 1.22rem; }
+  button { min-height: 44px; cursor: pointer; background: none; border: none; color: inherit; font-weight: 650; overflow-wrap: anywhere; }
+  .paths button:not([hidden]) { display: flex; justify-content: space-between; text-align: left; align-items: center; gap: .8rem; padding: .75rem 1rem; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 12px; }
+  .paths button span { color: var(--accent); }
+  .paths button:is(:hover,:focus-visible) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .return:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; border-top: 1px dashed var(--line-strong); margin: 0 clamp(16px,4vw,30px); padding: 5px 0; }
+  .return button { color: var(--accent); padding: 6px 0; font-size: .88rem; }
+  .return button:disabled { cursor: default; color: var(--faint); font-weight: 450; }
+  @media screen {
+    [data-ready] .paper-link { display: none; }
+    [data-ready] .scene { margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ready] .scene:not([hidden]) { animation: arrive .2s ease-out; }
+    @keyframes arrive { from { transform: translateY(4px); opacity: .6; } }
+  }
+  @media print {
+    .route .scene[hidden] { display: block; }
+    .route .return, .route .paths button, .sky { display: none; }
+  }
+</style>

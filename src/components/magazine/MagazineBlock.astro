@@ -7,10 +7,15 @@ import Hotspots from "./Hotspots.astro";
 import Shelf from "./Shelf.astro";
 import Compare from "./Compare.astro";
 import Steps from "./Steps.astro";
+import Branch from "./Branch.astro";
+import Fold from "./Fold.astro";
+import Lens from "./Lens.astro";
+import MusicBox from "./MusicBox.astro";
 
 interface Props { block: Interaction; isZh: boolean }
 const { block, isZh } = Astro.props;
 const images = block.type === "compare" ? [block.before, block.after] :
+  block.type === "lens" ? (block.reveal ? [block.image, block.reveal] : [block.image]) :
   block.type === "steps" ? block.items.flatMap(item => item.image ? [item.image] : []) :
   block.type === "hotspots" ? [block.image] : [];
 await Promise.all(images.map(image => validateLocalImage(image.src, block.id)));
@@ -23,6 +28,10 @@ await Promise.all(images.map(image => validateLocalImage(image.src, block.id)));
   {block.type === "quiz" && <Quiz block={block} isZh={isZh} />}
   {block.type === "compare" && <Compare block={block} isZh={isZh} />}
   {block.type === "steps" && <Steps block={block} isZh={isZh} />}
+  {block.type === "branch" && <Branch block={block} isZh={isZh} />}
+  {block.type === "fold" && <Fold block={block} isZh={isZh} />}
+  {block.type === "lens" && <Lens block={block} isZh={isZh} />}
+  {block.type === "music" && <MusicBox block={block} isZh={isZh} />}
 </div>
 <style>
   .magazine-block { scroll-margin-top: 7.5rem; overflow-wrap: anywhere; }

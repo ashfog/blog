@@ -1,8 +1,9 @@
 import { z } from "astro/zod";
 
 const line = (max: number) => z.string().trim().min(1).max(max);
+const identifier = z.string().max(48).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
 const base = {
-  id: z.string().max(48).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/),
+  id: identifier,
   title: line(120)
 };
 const image = z.object({
@@ -11,6 +12,37 @@ const image = z.object({
 }).strict();
 const side = image.extend({ label: line(40) });
 const coordinate = z.number().min(0).max(100);
+const point = z.object({ x: coordinate, y: coordinate, title: line(60), text: line(360) }).strict();
+const scene = z.object({
+  id: identifier, title: line(80), text: line(600),
+  choices: z.array(z.object({ label: line(80), to: identifier }).strict()).min(1).max(4).optional()
+}).strict();
+
+// Paths can merge, but a reader must always reach an ending.
+function branchError(scenes: z.infer<typeof scene>[]) {
+  const byId = new Map(scenes.map(s => [s.id, s]));
+  if (byId.size !== scenes.length) return "Duplicate scene ID";
+  const active = new Set<string>(), done = new Set<string>();
+  function walk(id: string): string | undefined {
+    if (active.has(id)) return `Circular path at ${id}`;
+    if (done.has(id)) return;
+    const current = byId.get(id);
+    if (!current) return `Missing scene ${id}`;
+    const options = current.choices ?? [];
+    if (new Set(options.map(c => c.to)).size !== options.length) return `Repeated destination at ${id}`;
+    active.add(id);
+    for (const option of options) {
+      const error = walk(option.to);
+      if (error) return error;
+    }
+    active.delete(id);
+    done.add(id);
+  }
+  const error = walk(scenes[0].id);
+  if (error) return error;
+  if (done.size !== scenes.length) return "Unreachable scene";
+  if (!scenes.some(s => (s.choices?.length ?? 0) > 1)) return "Include at least one fork";
+}
 
 const interaction = z.discriminatedUnion("type", [
   z.object({
@@ -24,9 +56,22 @@ const interaction = z.discriminatedUnion("type", [
       time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       prompt: line(160), ending: line(240)
     }).strict().optional(),
-    points: z.array(z.object({
-      x: coordinate, y: coordinate, title: line(60), text: line(360)
-    }).strict()).min(1).max(8)
+    points: z.array(point).min(1).max(8)
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("fold"), label: line(60), opening: line(300),
+    inside: z.array(line(300)).min(1).max(6), closing: line(300)
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("lens"), image, reveal: image.optional(),
+    zoom: z.number().min(1).max(4), points: z.array(point).min(1).max(6)
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("branch"), scenes: z.array(scene).min(3).max(16)
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("music"), text: line(300),
+    tempo: z.number().int().min(55).max(160), notes: z.array(z.number().int().min(0).max(5)).min(8).max(12)
   }).strict(),
   z.object({
     ...base, type: z.literal("quiz"),
@@ -47,6 +92,16 @@ const interaction = z.discriminatedUnion("type", [
 
 export type Interaction = z.infer<typeof interaction>;
 export const interactions = z.array(interaction.superRefine((block, ctx) => {
+  if (block.type === "branch" && block.scenes.length >= 3 && block.scenes.length <= 16) {
+    const message = branchError(block.scenes);
+    if (message) ctx.addIssue({ code: "custom", path: ["scenes"], message });
+  }
+  if (block.type === "lens" && block.zoom === 1 && (!block.reveal || block.reveal.src === block.image.src)) {
+    ctx.addIssue({ code: "custom", path: ["reveal"], message: "A 1× lens needs a different reveal image" });
+  }
+  if (block.type === "music" && block.notes.every(n => n === 0)) {
+    ctx.addIssue({ code: "custom", path: ["notes"], message: "Include at least one audible note" });
+  }
   if (block.type !== "hotspots" || !block.receipt) return;
   // Receipt pins sit on the shelf lip and extend upward over the item itself.
   const valid = block.points.every(({ x, y }, i, all) =>
@@ -59,5 +114,8 @@ export const interactions = z.array(interaction.superRefine((block, ctx) => {
 
 // Strip only localizable strings when checking the two editions.
 export function interactionPlan(blocks: Interaction[] = []) {
-  return JSON.stringify(blocks, (key, value) => ["title", "text", "alt", "label", "feedback", "prompt", "ending"].includes(key) ? undefined : value);
+  return JSON.stringify(blocks, (key, value) => {
+    if (key === "inside") return value.length;
+    return ["title", "text", "alt", "label", "feedback", "prompt", "ending", "opening", "closing"].includes(key) ? undefined : value;
+  });
 }
