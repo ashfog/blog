@@ -36,6 +36,9 @@ const requiredFiles = [
   "skills/ashfog-magazine/SKILL.md",
   "skills/ashfog-magazine/agents/openai.yaml",
   "skills/ashfog-magazine/references/blocks.md",
+  "skills/ashfog-magazine/references/publishing.md",
+  "skills/ashfog-magazine/scripts/check-issue.mjs",
+  "scripts/package-magazine.py",
   "scripts/magazine.test.mjs",
   "src/lib/magazine.ts",
   "src/components/magazine/MagazineBlock.astro",
@@ -87,6 +90,11 @@ for (const adapter of ["AGENTS.md", "CLAUDE.md"]) {
 
 const rootSkill = files["SKILL.md"];
 const publisherSkill = files["skills/ashfog-article-publisher/SKILL.md"];
+const magazinePath = "skills/ashfog-magazine/SKILL.md";
+if (!rootSkill.includes(magazinePath) ||
+    !files["skills/ashfog-magazine/agents/openai.yaml"].includes("$ashfog-magazine")) {
+  throw new Error("The publishing contract and skill prompt must lead to ashfog-magazine");
+}
 const contentSchema = files["src/content.config.ts"];
 if (!rootSkill.includes("site.config.json")) {
   throw new Error("The root skill must load site.config.json");

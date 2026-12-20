@@ -50,7 +50,7 @@ Adjust supported settings in `site.config.json`, not across templates. The top-l
 
 ## Write and publish a story
 
-For interactive features, use the [ASHFOG magazine skill](skills/ashfog-magazine/SKILL.md) with the [block examples](skills/ashfog-magazine/references/blocks.md). The [sample issue](src/content/articles/2026/12/one-mug-three-shadows.md) places a light experiment, a question and an annotated illustration in ordinary Markdown. Run `node --test scripts/magazine.test.mjs` before the production build.
+For interactive features, use the [ASHFOG magazine skill](skills/ashfog-magazine/SKILL.md). [One Mug, Three Shadows](skills/ashfog-magazine/examples/one-mug.md) lets readers test a prediction. In [The Convenience Store That Never Was](skills/ashfog-magazine/examples/night-store.md), readers piece together a story in any order. Start with the reader's discovery, then [choose a block](skills/ashfog-magazine/references/blocks.md) or design a new interaction. Run `node --test scripts/magazine.test.mjs` before the production build and follow the [issue checks](skills/ashfog-magazine/references/publishing.md).
 
 [SKILL.md](SKILL.md) is the complete authoring and release guide. Normal ashfog releases are an English and Simplified Chinese pair, published together. For a story with slug `example-story`:
 

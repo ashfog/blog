@@ -9,7 +9,7 @@ This is the complete portable article contract for ashfog, a bilingual everyday 
 
 ## Decide the scope
 
-For an interactive feature or magazine adaptation, also read [ashfog-magazine](skills/ashfog-magazine/SKILL.md) and its [block reference](skills/ashfog-magazine/references/blocks.md). Only registered, schema-checked `interactions` can be placed with standalone `::play[id]` paragraphs. The same release and asset checks apply.
+For an interactive feature or magazine adaptation, follow [ashfog-magazine](skills/ashfog-magazine/SKILL.md) in this checkout. Start with what the reader can discover through an action. Choose a suitable [existing interaction](skills/ashfog-magazine/references/blocks.md) or [develop a new one](skills/ashfog-magazine/references/interaction-design.md) within scope. Only registered, schema-checked `interactions` can be placed with standalone `::play[id]` paragraphs. The same release and asset checks apply.
 
 - **Preview:** if the request asks only to write, draft, prepare or preview, return the draft or a local preview without writing to GitHub.
 - **Publish:** when the user authorizes a live release, including through an applicable standing instruction, deploy only the requested content or changes. Do not assume a preview authorizes a push.

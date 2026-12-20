@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { parseFrontmatter } from "astro/markdown";
 import { interactions, interactionPlan } from "../src/lib/magazine.ts";
 import { magazineLayout } from "../src/lib/magazine-layout.mjs";
 import { project, angleFromPoint, shadowText } from "../src/components/magazine/light.mjs";
@@ -21,6 +23,33 @@ const steps = { id: "walk", type: "steps", title: "Go for a walk", items: [step,
 test("all five block types round-trip, including steps with and without images", () => {
   const all = [desk, quiz, map, compare, steps];
   assert.deepEqual(interactions.parse(all), all);
+});
+
+test("magazine skill links resolve within the portable skill and its examples pass the real schema", async () => {
+  const skill = new URL("../skills/ashfog-magazine/", import.meta.url);
+  const pending = new Set([new URL("SKILL.md", skill).href]);
+  const examples = [];
+  for (const page of pending) {
+    const body = await readFile(new URL(page), "utf8");
+    if (!page.endsWith(".md")) continue;
+    for (const [, link] of body.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
+      if (link.startsWith("https://")) continue;
+      const target = new URL(link, page);
+      assert.ok(target.href.startsWith(skill.href), link);
+      pending.add(target.href);
+    }
+    if (page.endsWith("/blocks.md")) {
+      for (const [, yaml] of body.matchAll(/```yaml\r?\n([\s\S]*?)```/g)) {
+        const data = yaml.startsWith("interactions:") ? yaml : "interactions:\n" + yaml;
+        const { frontmatter } = parseFrontmatter("---\n" + data + "---\n");
+        examples.push(...interactions.parse(frontmatter.interactions));
+      }
+    }
+  }
+  for (const block of [desk, quiz, map, compare, steps]) {
+    assert.ok(examples.some(example => example.type === block.type), "Missing skill example for " + block.type);
+  }
+  assert.ok(examples.some(example => example.receipt), "Missing receipt example");
 });
 
 test("unknown types, duplicate IDs, bad bounds and stray fields fail the schema", () => {

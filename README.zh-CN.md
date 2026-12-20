@@ -26,7 +26,7 @@ pnpm run preview
 
 ## 发文
 
-互动特写请读 [ASHFOG 独立杂志技能](skills/ashfog-magazine/SKILL.md) 和 [组件配置示例](skills/ashfog-magazine/references/blocks.md)。[中文样刊](src/content/articles/2026/12/one-mug-three-shadows-zh.md) 展示了如何在 Markdown 中编排光影实验、单选和插画标注。构建前运行 `node --test scripts/magazine.test.mjs`。
+互动特写请读 [ASHFOG 独立杂志技能](skills/ashfog-magazine/SKILL.md)。[《一只杯子，三个影子》](skills/ashfog-magazine/examples/one-mug.md) 让读者动手验证猜想，[《一间不存在的便利店》](skills/ashfog-magazine/examples/night-store.md) 允许读者随意挑选故事。先想读者会发现什么，再[选择现有组件](skills/ashfog-magazine/references/blocks.md)或设计新玩法。构建前运行 `node --test scripts/magazine.test.mjs`，再按[单期验收流程](skills/ashfog-magazine/references/publishing.md)检查作品。
 
 每个选题通常发布英文和简体中文两份 Markdown：`<slug>.md` 与 `<slug>-zh.md`。同一篇使用相同的发布时间、分类和封面；中文稿通过 `translationOf` 关联英文。网站按北京时间显示日期，源文件按 `publishedAt` 的 UTC 年月归档。
 
