@@ -1,0 +1,171 @@
+---
+import type { Interaction } from "../../lib/magazine";
+interface Props {
+  block: Extract<Interaction, { type: "hotspots" }>;
+  isZh: boolean;
+}
+const { block, isZh: zh } = Astro.props;
+const receipt = block.receipt!;
+const group = `pins-${block.id}`;
+const number = (i: number) => String(i + 1).padStart(2, "0");
+---
+<figure data-shop class="shop">
+  <figcaption>
+    <strong>{block.title}</strong>
+    <span class="open" data-pagefind-ignore><i></i>{zh ? "营业中" : "OPEN"}</span>
+  </figcaption>
+  <div class="counter">
+    <div class="window" role="radiogroup" aria-label={block.title}>
+      <img src={block.image.src} alt={block.image.alt} decoding="async" loading="lazy" />
+      {block.points.map((point, i) => (
+        <label class="goods" style={`--x:${point.x}%; --y:${point.y}%`}>
+          <input type="radio" name={group} value={i + 1} autocomplete="off"
+            aria-label={`${i+1}. ${point.title}`} aria-describedby={`${group}-note-${i}`} />
+          <span aria-hidden="true">{number(i)}</span>
+        </label>
+      ))}
+    </div>
+    <section class="receipt" aria-label={zh ? "夜班小票" : "Night shift receipt"}>
+      <header data-pagefind-ignore>
+        <svg viewBox="0 0 42 31" aria-hidden="true" width="38" height="28">
+          <path fill="currentColor" d="M3 1 14 7Q21 5 28 7L39 1 40 18C41 35 1 35 2 18Z"/>
+          <path fill="#fff2cf" d="M21 14Q20 22 9 25Q21 31 33 25Q22 22 21 14"/>
+          <path d="M9 15Q12 19 15 15M27 15Q30 19 33 15" stroke="#fff2cf" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <path d="M18 21H24L21 24Z" fill="currentColor"/>
+        </svg>
+        <b>{zh ? "夜班小票" : "NIGHT SHIFT"}</b>
+        <time>{receipt.time}</time>
+      </header>
+      <div class="stories" aria-live="polite" aria-atomic="true">
+        <div class="welcome" hidden data-pagefind-ignore>{receipt.prompt}</div>
+        {block.points.map((point, i) => (
+          <div class="slip">
+            <strong><em>{number(i)}</em> {point.title}</strong>
+            <span id={`${group}-note-${i}`}>{point.text}</span>
+          </div>
+        ))}
+      </div>
+      <div class="tally" hidden data-pagefind-ignore>
+        <span>{zh ? "已读" : "Read"} <output>0</output> / {block.points.length}</span>
+        <div class="stamps" aria-hidden="true">{block.points.map((_,i) => <b>{i+1}</b>)}</div>
+      </div>
+      <div class="ending" role="status">
+        <small>{zh ? "交班记录" : "SHIFT LOG"}</small>
+        {receipt.ending}
+      </div>
+      <div class="barcode" aria-hidden="true"></div>
+    </section>
+  </div>
+  <footer hidden data-pagefind-ignore>
+    <span>{zh ? "点商品读故事，集齐印章看小票末行。" : "Tap each item to reveal the last line."}</span>
+    <button type="button">{zh ? "换张小票" : "New receipt"}</button>
+  </footer>
+</figure>
+
+<script>
+  for (const shop of document.querySelectorAll<HTMLElement>("[data-shop]")) {
+    const goods = Array.from(shop.querySelectorAll<HTMLInputElement>(".goods input"));
+    const notes = shop.querySelectorAll<HTMLElement>(".slip");
+    const stamps = shop.querySelectorAll<HTMLElement>(".stamps b");
+    const count = shop.querySelector("output")!;
+    const seen = new Set<number>();
+    function display(index = -1) {
+      if (index < 0) {
+        seen.clear();
+        goods.forEach(input => { input.checked = false; });
+      } else seen.add(index);
+      goods.forEach((input, i) => {
+        notes[i].hidden = i !== index;
+        input.parentElement!.toggleAttribute("data-seen", seen.has(i));
+        stamps[i].toggleAttribute("data-seen", seen.has(i));
+      });
+      count.value = String(seen.size);
+      shop.querySelector<HTMLElement>(".welcome")!.hidden = index >= 0;
+      shop.querySelector<HTMLElement>(".ending")!.hidden = seen.size !== goods.length;
+    }
+    goods.forEach((input, i) => input.addEventListener("change", () => {
+      display(i);
+      // When only the top shelf was visible, bring the story into view as well.
+      const below = notes[i].getBoundingClientRect().top + 110 - window.innerHeight;
+      const above = input.getBoundingClientRect().top - 120;
+      if (below > 0 && above > 0) window.scrollBy(0, Math.min(below, above));
+    }));
+    shop.querySelector("button")!.addEventListener("click", () => {
+      display();
+      goods[0].focus({preventScroll: true});
+      shop.closest("[data-interaction]")?.scrollIntoView({ block: "start" });
+    });
+    display();
+    shop.querySelector<HTMLElement>(".tally")!.hidden = false;
+    shop.querySelector("footer")!.hidden = false;
+    shop.dataset.ready = "";
+  }
+</script>
+
+<style>
+  .shop { margin: 1.75em auto; container-type: inline-size; font: 500 1rem/1.55 var(--font-sans); color: var(--ink); }
+  .shop [hidden] { display: none; }
+  figcaption, footer, .receipt header, .tally { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
+  figcaption { margin-bottom: .85rem; }
+  figcaption strong { font-size: clamp(1.12rem, 3.8cqi, 1.45rem); line-height: 1.2; letter-spacing: -.025em; }
+  .open { display: flex; gap: .4em; align-items: center; color: var(--accent); font: 700 .78rem var(--play-mono); letter-spacing: .08em; flex: none; }
+  .open i { width: .62em; height: .62em; border-radius: 50%; background: currentColor; }
+  .counter { border: 1px solid #624066; border-radius: 18px; background: #291730; display: grid; grid-template-columns: minmax(0,1fr); align-items: start; overflow: hidden; }
+  .window { position: relative; isolation: isolate; }
+  .window img { margin: 0; width: 100%; height: auto; border: 0; border-radius: 0; }
+  .goods { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -100%); height: 44%; width: 30%; cursor: pointer; border-radius: 14px; }
+  .goods input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .shop:not([data-ready]) .goods { cursor: default; pointer-events: none; }
+  .shop:not([data-ready]) .goods input { display: none; }
+  .goods:nth-of-type(-n+3) { z-index: 1; }
+  .goods span {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px; background: #ffefc1;
+    color: #321932; border-radius: 4px; font: 800 clamp(.7rem, 2.4cqi, .84rem)/1 var(--play-mono);
+    height: clamp(18px, 4cqi, 23px); min-width: 2.45em; padding-inline: .38em; position: absolute;
+    top: 100%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 1px 3px #160c28aa;
+  }
+  [data-seen] span::before { content: "✓"; }
+  .goods[data-seen] span { background: #ffd292; }
+  .goods input:checked + span, .goods:hover span, .goods input:focus-visible + span { background: #dcff73; }
+  .goods:has(:checked) { box-shadow: inset 0 0 0 2px #e2ff89; background: #fff98712; }
+  .goods:has(:focus-visible) { outline: 2px solid #fff; outline-offset: -5px; }
+  @media (hover:hover) { .goods:hover { background: #fffacc22; } }
+  .receipt {
+    --paper: #fff3d7; margin: 14px; position: relative; padding: 16px clamp(13px, 3.8cqi, 21px) 15px;
+    background: var(--paper); color: #331d30; overflow-wrap: anywhere;
+  }
+  .receipt::before,.receipt::after { content: ""; position: absolute; left: 0; right: 0; height: 6px; background: conic-gradient(from 135deg at top, var(--paper) 90deg, transparent 0) 0 0 / 10px 100%; }
+  .receipt::before { top: -5px; }
+  .receipt::after { bottom: -5px; transform: rotate(180deg); }
+  .receipt header { justify-content: start; padding-bottom: 9px; border-bottom: 1px dashed #8c7464; font: 800 .89rem var(--play-mono); letter-spacing: .05em; }
+  time { margin-left: auto; font-weight: 540; }
+  .slip, .welcome { padding-block: 12px; font: 500 1rem/1.58 var(--font-serif); }
+  .slip:lang(zh), .welcome:lang(zh) { line-height: 1.78; }
+  .slip strong { display: block; font: 820 1rem/1.4 var(--font-sans); letter-spacing: -.02em; margin-bottom: 6px; }
+  .slip em { font: 800 .94rem var(--play-mono); color: #9e331b; }
+  .tally { flex-wrap: wrap; color: #5d3340; font: 650 .78rem var(--play-mono); border-block: 1px dashed #967862; padding-block: 9px; }
+  .stamps { display: flex; gap: 3px; }
+  .stamps b { width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%; border: 1px solid #b09a84; color: #785f56; }
+  .stamps b[data-seen] { color: var(--paper); border-color: #ab3820; background: #ab3820; transform: rotate(-10deg); }
+  .ending { margin-top: 10px; font-size: .96rem; font-weight: 620; }
+  .ending small { display: block; color: #a23024; font: 800 .82rem/1.7 var(--play-mono); letter-spacing: .12em; }
+  .barcode { width: 63%; margin: 14px auto 2px; height: 17px; background: repeating-linear-gradient(90deg,#381d30 0 2px,transparent 2px 5px,#381d30 5px 6px,transparent 6px 8px,#381d30 8px 12px,transparent 12px 13px,#381d30 13px 15px,transparent 15px 19px); }
+  footer { padding: 4px 0; color: var(--muted); font-size: .86rem; }
+  button { flex: none; cursor: pointer; background: transparent; color: var(--accent); border: 0; min-height: 44px; font: 670 .86rem var(--font-sans); text-decoration: underline; text-underline-offset: 3px; }
+  @container (min-width: 640px) {
+    [data-ready] .counter { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); }
+    [data-ready] .window { align-self: start; }
+    .receipt { margin: 18px 14px; }
+    .slip, .welcome { min-height: 13rem; }
+    .welcome { padding-top: 30px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ready] .slip, [data-ready] .ending { animation: print-slip .22s ease-out; }
+    @keyframes print-slip { from { opacity: 0; transform: translateY(-5px); } }
+  }
+  @media print {
+    .shop[data-ready] .counter { display: block; }
+    .shop .slip[hidden], .shop .ending[hidden] { display: block; }
+    .shop .welcome, .tally, footer { display: none; }
+  }
+</style>

@@ -4,6 +4,7 @@ import { validateLocalImage } from "../../../scripts/lib/article-images.mjs";
 import Shadow from "./Shadow.astro";
 import Quiz from "./Quiz.astro";
 import Hotspots from "./Hotspots.astro";
+import Shelf from "./Shelf.astro";
 import Compare from "./Compare.astro";
 import Steps from "./Steps.astro";
 
@@ -16,7 +17,9 @@ await Promise.all(images.map(image => validateLocalImage(image.src, block.id)));
 ---
 <div id={`play-${block.id}`} data-interaction={block.type} class="magazine-block">
   {block.type === "shadow" && <Shadow block={block} isZh={isZh} />}
-  {block.type === "hotspots" && <Hotspots block={block} isZh={isZh} />}
+  {block.type === "hotspots" && (block.receipt
+    ? <Shelf block={block} isZh={isZh} />
+    : <Hotspots block={block} isZh={isZh} />)}
   {block.type === "quiz" && <Quiz block={block} isZh={isZh} />}
   {block.type === "compare" && <Compare block={block} isZh={isZh} />}
   {block.type === "steps" && <Steps block={block} isZh={isZh} />}

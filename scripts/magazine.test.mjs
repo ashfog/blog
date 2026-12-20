@@ -59,6 +59,19 @@ test("only ordered, one-to-one Markdown markers produce slots", () => {
   assert.throws(() => magazineLayout(one));
 });
 
+test("receipt shelves validate localizable copy, time and non-overlapping product zones", () => {
+  const receipt = { time: "00:17", prompt: "Pick one", ending: "All done" };
+  const points = [51, 95].flatMap(y => [19, 49, 81].map(x => ({ ...map.points[0], x, y })));
+  const shelf = { ...map, points, receipt };
+  assert.deepEqual(interactions.parse([shelf]), [shelf]);
+  assert.equal(interactionPlan([shelf]), interactionPlan([{ ...shelf, receipt: { ...receipt, prompt: "请挑一件", ending: "下班" } }]));
+  assert.notEqual(interactionPlan([shelf]), interactionPlan([{ ...shelf, receipt: { ...receipt, time: "01:00" } }]));
+  for (const bad of [{ receipt: { ...receipt, time: "25:00" } }, { points: [points[0], points[0]] },
+    { points: [{ ...points[0], y: 20 }] }, { points: [{ ...points[0], x: 96 }] }]) {
+    assert.equal(interactions.safeParse([{ ...shelf, ...bad }]).success, false);
+  }
+});
+
 test("the 45 degree projection is one mug high and raising the light shortens it", () => {
   const p = project(300, 45);
   assert.ok(Math.abs(Math.hypot(p.dx, p.dy) - 138) < 1e-8);

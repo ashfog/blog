@@ -10,6 +10,7 @@ const zhTags: Record<string, string> = {
   design: "设计",
   documentary: "纪录片",
   everyday: "生活碎片",
+  fiction: "短篇小说",
   film: "电影",
   "hong-kong": "香港",
   horror: "恐怖",
