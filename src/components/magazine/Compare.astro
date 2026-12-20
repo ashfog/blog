@@ -1,0 +1,86 @@
+---
+import type { Interaction } from "../../lib/magazine";
+
+interface Props {
+  block: Extract<Interaction, { type: "compare" }>;
+  isZh: boolean;
+}
+
+const { block, isZh } = Astro.props;
+---
+
+<figure class="compare" data-compare>
+  <figcaption>{block.title}</figcaption>
+  <div class="pair" dir="ltr">
+    {[block.before, block.after].map((side) => (
+      <>
+        <img src={side.src} alt={side.alt} loading="lazy" decoding="async" draggable="false" />
+        <span class="label" dir="auto">{side.label}</span>
+      </>
+    ))}
+    <input hidden type="range" min="0" max="100" value="50" aria-label={block.title}
+      data-before={block.before.label} data-after={block.after.label} />
+    <span class="divider" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="m8 7-5 5 5 5m8-10 5 5-5 5" />
+      </svg>
+    </span>
+  </div>
+  <small data-pagefind-ignore>{isZh ? "左右拖动分界线，或用方向键比较两张图。" : "Drag the divider or use the arrow keys to compare."}</small>
+</figure>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>("[data-compare]")) {
+    const slider = figure.querySelector("input");
+    if (!slider || !CSS.supports("clip-path", "inset(0 50% 0 0)")) continue;
+
+    const update = () => {
+      const split = slider.valueAsNumber;
+      figure.style.setProperty("--split", `${split}%`);
+      slider.setAttribute("aria-valuetext", `${slider.dataset.before} ${split}%, ${slider.dataset.after} ${100 - split}%`);
+    };
+    slider.addEventListener("input", update);
+    update();
+    slider.hidden = false;
+    figure.dataset.ready = "";
+  }
+</script>
+
+<style>
+  .compare { margin: 2em auto; font: 650 .9rem/1.5 var(--font-sans); color: var(--ink); }
+  figcaption { margin-bottom: .85rem; font-size: 1.15rem; font-weight: 760; }
+  .pair { display: grid; gap: .55rem 1rem; }
+  .pair img { width: 100%; margin: 0; border: none; border-radius: 14px; }
+  .label { margin-bottom: .7rem; color: var(--play-violet); }
+  .pair img:nth-of-type(2) + .label { color: var(--play-coral); }
+  small, .divider, input { display: none; }
+  @media screen {
+    [data-ready] small { display: block; color: var(--faint); font-size: .82rem; font-weight: 500; }
+    [data-ready] .pair { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-ready] .pair img, input, .divider { grid-area: 1 / 1 / 2 / -1; }
+    [data-ready] .label { grid-row: 2; }
+    [data-ready] img:nth-of-type(2) + .label { text-align: right; }
+    [data-ready] img:nth-of-type(2) {
+      position: absolute; inset: 0; height: 100%; background: var(--surface); object-fit: contain;
+      clip-path: inset(0 0 0 var(--split));
+    }
+    /* The native range covers the entire image, including taps away from the thumb. */
+    [data-ready] input {
+      display: block; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+      cursor: ew-resize; touch-action: pan-y; appearance: none;
+    }
+    input::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
+    input::-moz-range-thumb { width: 1px; height: 100%; border: 0; }
+    .pair:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 14px; }
+    [data-ready] .divider {
+      display: grid; place-items: center; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent calc(var(--split) - 1px), var(--play-lime) 0 calc(var(--split) + 1px), transparent 0);
+    }
+    .divider svg {
+      position: absolute; left: clamp(22px, var(--split), 100% - 22px); transform: translateX(-50%);
+      width: 44px; height: 44px; border-radius: 50%; padding: 8px; border: 2px solid #21152d;
+      color: #21152d; background: var(--play-lime); box-shadow: 2px 3px 0 #21152d;
+    }
+  }
+</style>

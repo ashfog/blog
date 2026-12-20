@@ -1,0 +1,27 @@
+---
+import type { Interaction } from "../../lib/magazine";
+import { validateLocalImage } from "../../../scripts/lib/article-images.mjs";
+import Shadow from "./Shadow.astro";
+import Quiz from "./Quiz.astro";
+import Hotspots from "./Hotspots.astro";
+import Compare from "./Compare.astro";
+import Steps from "./Steps.astro";
+
+interface Props { block: Interaction; isZh: boolean }
+const { block, isZh } = Astro.props;
+const images = block.type === "compare" ? [block.before, block.after] :
+  block.type === "steps" ? block.items.flatMap(item => item.image ? [item.image] : []) :
+  block.type === "hotspots" ? [block.image] : [];
+await Promise.all(images.map(image => validateLocalImage(image.src, block.id)));
+---
+<div id={`play-${block.id}`} data-interaction={block.type} class="magazine-block">
+  {block.type === "shadow" && <Shadow block={block} isZh={isZh} />}
+  {block.type === "hotspots" && <Hotspots block={block} isZh={isZh} />}
+  {block.type === "quiz" && <Quiz block={block} isZh={isZh} />}
+  {block.type === "compare" && <Compare block={block} isZh={isZh} />}
+  {block.type === "steps" && <Steps block={block} isZh={isZh} />}
+</div>
+<style>
+  .magazine-block { scroll-margin-top: 7.5rem; overflow-wrap: anywhere; }
+  [data-interaction="shadow"] { container-type: inline-size; }
+</style>

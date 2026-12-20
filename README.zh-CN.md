@@ -26,6 +26,8 @@ pnpm run preview
 
 ## 发文
 
+互动特写请读 [ASHFOG 独立杂志技能](skills/ashfog-magazine/SKILL.md) 和 [组件配置示例](skills/ashfog-magazine/references/blocks.md)。[中文样刊](src/content/articles/2026/12/one-mug-three-shadows-zh.md) 展示了如何在 Markdown 中编排光影实验、单选和插画标注。构建前运行 `node --test scripts/magazine.test.mjs`。
+
 每个选题通常发布英文和简体中文两份 Markdown：`<slug>.md` 与 `<slug>-zh.md`。同一篇使用相同的发布时间、分类和封面；中文稿通过 `translationOf` 关联英文。网站按北京时间显示日期，源文件按 `publishedAt` 的 UTC 年月归档。
 
 原创封面放在 `public/images/articles/<slug>/` 下，使用 1536×1024 的 `cover.webp` 和 768×512 的 `cover-768.webp`，两种语言分别填写替代文字。完整约定见 [发布指南](SKILL.md)。

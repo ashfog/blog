@@ -1,5 +1,8 @@
 ---
 import { render } from "astro:content";
+import { interactionPlan } from "../../lib/magazine";
+import { magazineLayout } from "../../lib/magazine-layout.mjs";
+import MagazineBlock from "../../components/magazine/MagazineBlock.astro";
 import ArticleComments from "../../components/ArticleComments.astro";
 import ArticleRecommendations from "../../components/ArticleRecommendations.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
@@ -29,6 +32,9 @@ export async function getStaticPaths() {
     if (!original || original.data.translationOf || !/^en(?:-|$)/i.test(original.data.language ?? siteConfig.site.language)
       || getArticleSlug(article) !== `${originalSlug}-zh` || translations.has(originalSlug)
       || original.data.category !== article.data.category
+      || original.data.coverFocusX !== article.data.coverFocusX
+      || (original.data.interactions && original.data.featured !== article.data.featured)
+      || interactionPlan(original.data.interactions) !== interactionPlan(article.data.interactions)
       || original.data.publishedAt.getTime() !== article.data.publishedAt.getTime()
       || original.data.heroImageUrl !== article.data.heroImageUrl) {
       throw new Error(`Invalid Chinese translation pair: ${getArticleSlug(article)} → ${originalSlug}`);
@@ -54,6 +60,8 @@ const { article, counterpart, articles } = Astro.props;
 const { Content, headings } = await render(article);
 const chapterHeadings = headings.filter((item) => item.depth === 2);
 const slug = getArticleSlug(article);
+const blocks = article.data.interactions;
+const sections = magazineLayout(article.rendered?.html, blocks, slug);
 const image = getArticleHeroImage(article);
 const articleLanguage = article.data.language ?? siteConfig.site.language;
 const articleDirection = directionForLanguage(articleLanguage);
@@ -101,7 +109,9 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
   <article class="article page-shell" data-pagefind-body>
     <header class="article-header" lang={articleLanguage} dir={articleDirection}>
       <div class="article-kicker" lang={uiLanguage} dir={siteDirection}>
-        <a href={topicPath(article.data.category, chineseTopics)}>{categoryDisplay}</a>
+        <div><a href={topicPath(article.data.category, chineseTopics)}>{categoryDisplay}</a>
+          {blocks && <a class="skip-to-play" href={`#play-${blocks[0].id}`} data-pagefind-ignore>{isZh ? "开始互动 ↓" : "Try it ↓"}</a>}
+        </div>
         {counterpartPath ? (
           <a class="article-language-link" href={counterpartPath} lang={isZh ? "en" : "zh-CN"}
             hreflang={isZh ? "en" : "zh-CN"} data-read-language={isZh ? "en" : "zh-CN"} data-pagefind-ignore>
@@ -113,7 +123,9 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
       <p>{article.data.description}</p>
       <div class="article-info" data-pagefind-ignore>
         <div class="article-meta" lang={uiLanguage} dir={siteDirection}>
-          <span lang={articleLanguage} dir={articleDirection}>{formatArticleDate(article.data.publishedAt, articleLanguage)}</span>
+          <span lang={articleLanguage} dir={articleDirection}>{blocks && article.data.updatedAt ?
+            (isZh ? "互动版更新于 " : "Interactive edition updated ") + formatArticleDate(article.data.updatedAt, articleLanguage) :
+            formatArticleDate(article.data.publishedAt, articleLanguage)}</span>
           <span>{articleReadingMinutes(article)}{isZh ? " 分钟阅读" : " min read"}</span>
           <span>{isZh ? "作者：" : "By "}{siteConfig.publisher.displayName}</span>
         </div>
@@ -136,7 +148,12 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
           </nav>
         </details>
       </aside>}
-      <div class="article-prose" lang={articleLanguage} dir={articleDirection}><Content /></div>
+      <div class="article-prose" lang={articleLanguage} dir={articleDirection}>
+        {blocks ? sections.map((html, index) => <>
+          <Fragment set:html={html} />
+          {blocks[index] && <MagazineBlock block={blocks[index]} isZh={isZh} />}
+        </>) : <Content />}
+      </div>
     </div>
 
     {article.data.sources.length > 0 && (
@@ -175,6 +192,7 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
   .article-header { width: 100%; padding: 30px 0 clamp(52px, 7vw, 90px); }
   .article-kicker { display: flex; align-items: center; justify-content: space-between; color: var(--faint); font-size: 10px; font-weight: 680; letter-spacing: .12em; text-transform: uppercase; }
   .article-kicker a { color: var(--accent); }
+  .article-kicker .skip-to-play { margin-inline-start: 1em; text-transform: none; letter-spacing: 0; font-size: .85rem; }
   .article-kicker .article-language-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; letter-spacing: 0; text-transform: none; }
   h1 { max-width: 1400px; margin: 34px 0 28px; font-size: clamp(52px, 7.5vw, 112px); font-weight: 510; letter-spacing: -.07em; line-height: .94; text-wrap: balance; }
   .article-header > p { max-width: 820px; margin: 0; color: var(--muted); font-size: clamp(18px, 1.8vw, 22px); line-height: 1.7; }

@@ -31,7 +31,7 @@ const categories = storyCategories(articles);
           <article class:list={["shelf-post",{"shelf-lead":i===0}]} data-shelf-post={a.data.category} data-keywords={storyKeywords(a)}>
             <a href={`/articles/${getArticleSlug(a)}`}>
               {cover && <img class="post-image" src={cover.src} srcset={cover.srcset} sizes={i===0?"(max-width:680px) 95vw, 46vw":"(max-width:560px) 95vw, (max-width:960px) 50vw, 34vw"} width={cover.width} height={cover.height} alt="" loading={i===0?"eager":"lazy"} decoding="async" />}
-              <div class="post-copy"><span class="shelf-eyeline">{i===0 && <>{zh?"最新故事":"LATEST STORY"} <span aria-hidden="true">/</span> </>}{topicLabel(a.data.category,zh)}</span>
+              <div class="post-copy"><span class="shelf-eyeline">{i===0 && <>{zh?"最新故事":"LATEST STORY"} <span aria-hidden="true">/</span> </>}{a.data.interactions && (zh ? "✳ 互动特写 · " : "✳ INTERACTIVE · ")}{topicLabel(a.data.category,zh)}</span>
                 <h3>{a.data.title}</h3><p>{a.data.description}</p><div class="post-meta"><time datetime={a.data.publishedAt.toISOString()}>{formatArticleDate(a.data.publishedAt,zh?"zh-CN":"en-US")}</time><span>{articleReadingMinutes(a)} {zh?"分钟阅读":"min read"}</span></div>
               </div>
             </a>

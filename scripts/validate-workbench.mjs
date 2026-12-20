@@ -33,6 +33,12 @@ const requiredFiles = [
   "src/pages/articles/[...slug].astro",
   "skills/ashfog-article-publisher/SKILL.md",
   "skills/ashfog-article-publisher/agents/openai.yaml",
+  "skills/ashfog-magazine/SKILL.md",
+  "skills/ashfog-magazine/agents/openai.yaml",
+  "skills/ashfog-magazine/references/blocks.md",
+  "scripts/magazine.test.mjs",
+  "src/lib/magazine.ts",
+  "src/components/magazine/MagazineBlock.astro",
   "editorial/article-policy.md",
   "editorial/categories.json",
   "editorial/image-library.json",
@@ -66,6 +72,7 @@ const files = Object.fromEntries(
 );
 
 validateSkillFrontmatter(files["SKILL.md"], "ashfog-publishing-workbench", "SKILL.md");
+validateSkillFrontmatter(files["skills/ashfog-magazine/SKILL.md"], "ashfog-magazine", "skills/ashfog-magazine/SKILL.md");
 validateSkillFrontmatter(
   files["skills/ashfog-article-publisher/SKILL.md"],
   "ashfog-article-publisher",

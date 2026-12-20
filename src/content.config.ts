@@ -2,6 +2,7 @@ import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 import imageLibrary from "../editorial/image-library.json";
 import { categoryIds } from "./lib/categories";
+import { interactions } from "./lib/magazine";
 
 const imageIds = new Set([
   ...imageLibrary.storyImages.map((image) => image.id),
@@ -32,7 +33,9 @@ const articles = defineCollection({
     }).optional(),
     heroImageUrl: z.union([httpsImageUrl, z.string().regex(localImagePath)]).optional(),
     heroImageAlt: z.string().trim().min(5).max(180).optional(),
+    coverFocusX: z.number().min(0).max(100).optional(),
     featured: z.boolean().default(false),
+    interactions: interactions.optional(),
     sources: z.array(z.object({
       title: z.string().min(1),
       url: z.string().url().refine((url) => url.startsWith("https://") || url.startsWith("http://"), {

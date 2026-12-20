@@ -1,0 +1,115 @@
+---
+import type { Interaction } from "../../lib/magazine";
+
+interface Props {
+  block: Extract<Interaction, { type: "steps" }>;
+  isZh: boolean;
+}
+
+const { block, isZh } = Astro.props;
+---
+
+<figure class="steps" data-steps>
+  <figcaption>{block.title}</figcaption>
+  <div class="controls" hidden data-pagefind-ignore>
+    <button type="button" data-previous>
+      <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+        <path d="M21 12H3m8-8-8 8 8 8" />
+      </svg>
+      {isZh ? "上一页" : "Previous"}
+    </button>
+    <span class="count"></span>
+    <button type="button" data-next>
+      {isZh ? "下一页" : "Next"}
+      <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+        <path d="M3 12h18m-8-8 8 8-8 8" />
+      </svg>
+    </button>
+  </div>
+  <ol aria-live="polite" aria-atomic="true" role="list">
+    {block.items.map((item, index) => (
+      <li>
+        <div class="label"><span>{String(index + 1).padStart(2, "0")}</span>{item.label}</div>
+        <strong>{item.title}</strong>
+        {item.image && <img src={item.image.src} alt={item.image.alt} loading="lazy" decoding="async" />}
+        <p>{item.text}</p>
+      </li>
+    ))}
+  </ol>
+</figure>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>("[data-steps]")) {
+    const controls = figure.querySelector<HTMLElement>(".controls");
+    const count = figure.querySelector(".count");
+    const previous = figure.querySelector<HTMLButtonElement>("[data-previous]");
+    const next = figure.querySelector<HTMLButtonElement>("[data-next]");
+    const pages = figure.querySelectorAll("li");
+    if (!controls || !count || !previous || !next || pages.length < 2) continue;
+
+    let current = -1;
+    const show = (index: number) => {
+      if (index < 0 || index >= pages.length || index === current) return;
+      current = index;
+      pages.forEach((page, i) => { page.hidden = i !== current; });
+      count.textContent = `${current + 1} / ${pages.length}`;
+      // Keep focus on the button at either end so the arrow keys still work.
+      previous.setAttribute("aria-disabled", String(current === 0));
+      next.setAttribute("aria-disabled", String(current === pages.length - 1));
+    };
+
+    previous.addEventListener("click", () => show(current - 1));
+    next.addEventListener("click", () => show(current + 1));
+    controls.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      switch (event.key) {
+        case "ArrowLeft": show(current - 1); break;
+        case "ArrowRight": show(current + 1); break;
+        case "Home": show(0); break;
+        case "End": show(pages.length - 1); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+    show(0);
+    controls.hidden = false;
+  }
+</script>
+
+<style>
+  .steps {
+    --inset: clamp(14px, 3vw, 26px);
+    border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface);
+    margin: 2em auto; padding: var(--inset); color: var(--ink); font: 500 1rem/1.5 var(--font-sans);
+  }
+  figcaption { font-size: 1.15rem; font-weight: 760; }
+  .controls:not([hidden]) {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    margin-top: 14px;
+  }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 44px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 50px;
+    background: var(--surface-raised); color: var(--ink); cursor: pointer; font-size: .86rem; font-weight: 700;
+  }
+  button[aria-disabled="true"] { cursor: default; color: var(--faint); border-color: transparent; background: none; }
+  button[aria-disabled="false"]:hover { background: var(--accent-soft); border-color: var(--accent); }
+  button[aria-disabled="false"] svg { color: var(--accent); }
+  .count { font: 650 .8rem/1.3 var(--play-mono); color: var(--faint); white-space: nowrap; }
+  .steps ol { margin: 0; padding: 0; list-style: none; }
+  li { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line-strong); }
+  .label {
+    display: flex; align-items: center; gap: 10px; font: 700 .82rem/1.4 var(--play-mono); color: var(--play-violet);
+  }
+  .label span { flex: none; padding: 4px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+  strong { display: block; margin: .6rem 0; font-size: clamp(1.3rem, 2.3vw, 1.65rem); line-height: 1.3; text-wrap: pretty; }
+  .steps img { margin: 1rem 0; border-radius: 12px; }
+  .steps p { margin: 0; font: 400 1.05rem/1.75 var(--font-serif); color: var(--muted); }
+  @media (max-width: 420px) {
+    button { padding-inline: 8px; font-size: .82rem; }
+  }
+  @media print {
+    .controls:not([hidden]) { display: none; }
+    li[hidden] { display: list-item; }
+  }
+</style>

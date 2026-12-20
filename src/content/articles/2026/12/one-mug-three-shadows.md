@@ -1,32 +1,95 @@
 ---
 title: "One Mug, Three Shadows"
-description: "A mug, a piece of paper, and a phone flashlight make a tiny shadow theater. Move the light, not the mug, and mark what changes."
+description: "Leave the mug where it is. Move the light, trace three shadows and see which two match. Then find the missing light in a room with a chair and a paper plane."
 publishedAt: 2026-12-18T01:00:00Z
+updatedAt: 2026-12-20T04:25:00Z
 category: ideas
 tags:
   - everyday
   - light
   - small-experiments
-featured: false
+featured: true
+coverFocusX: 6
 heroImageUrl: "/images/articles/one-mug-three-shadows/cover.webp"
-heroImageAlt: "A pale mug casting a long purple shadow across a tangerine-lit tabletop"
+heroImageAlt: "A desk lamp casts a pale mug’s long purple shadow off the bottom right corner of a tangerine tabletop."
+interactions:
+  - type: shadow
+    id: desk
+    title: "Three tracings of a mug"
+    angle: 300
+    elevation: 28
+  - type: quiz
+    id: guess
+    title: "All you have is a long shadow. Can you tell for sure that the mug was tall?"
+    options:
+      - label: "Yes, a shadow is the mug lying down."
+        feedback: "Take the light all the way down, then raise it. That one mug can lie down at quite a few different heights."
+        correct: false
+      - label: "It depends on how low the light was."
+        feedback: "A short mug in low light can grow a very long tail. To compare two mugs, put them side by side in the same patch of parallel light."
+        correct: true
+  - type: hotspots
+    id: room
+    title: "Which side of the frame is the light on?"
+    image:
+      src: "/images/articles/one-mug-three-shadows/afterlight.webp"
+      alt: "A chair casts a long shadow to the lower right across an orange floor. A lime paper plane nearby casts a small one."
+    points:
+      - x: 23
+        y: 66
+        title: "Start at the foot of the chair"
+        text: "Follow the narrow stripe down and to the right. Now double back along it. The light is coming from the upper left."
+      - x: 69
+        y: 83
+        title: "A second chair back"
+        text: "Look at the orange stripes inside the purple. Light slipped between the slats. Even the gaps have made it onto the floor."
+      - x: 79
+        y: 51
+        title: "A plane waiting for takeoff"
+        text: "The wings barely clear the floor, so the shadow is still tucked underneath. If you lifted the plane, when would you see daylight between a wing and its shadow?"
 sources:
-  - title: "Smithsonian Astrophysical Observatory, Here. There. Everywhere.: Shadows"
+  - title: "Smithsonian Astrophysical Observatory, Here. There. Everywhere. — Shadows"
     url: "https://hte.si.edu/shadowsmore.html"
   - title: "Exploratorium, Light and Shadow Explorations"
     url: "https://www.exploratorium.edu/tinkering/projects/light-shadow-explorations"
 ---
 
-Put an empty mug on a sheet of paper. Light it from one side with a phone flashlight. The mug hasn’t moved, but when you raise the light, the dark shape on the paper draws in toward it. Lower the light and that shape reaches across the sheet. It looks like someone stretched the mug without touching it.
+If you only have one sheet of paper, resist the urge to put the mug in the middle.
 
-A shadow marks where the mug blocks light. With the light high up, the rays that just clear the rim hit the paper fairly close to the mug. From a lower angle, those rays travel farther across the paper before they hit. The [Smithsonian Astrophysical Observatory’s shadow guide](https://hte.si.edu/shadowsmore.html) shows how much you can learn about a light source from that dark patch alone.
+A little to the left. A little more. Once you bring the light down low, you’ll see why you needed all that white space on the right.
 
-## Give the mug three shadows
+## Hands off the mug
 
-1. **Start low.** Put the mug near one end of the paper, leaving room on the side away from the light. Dim the room a little. Hold the flashlight off to one side, just above the rim, and mark the farthest edge of the shadow with a pencil. If it goes off the page, slide another sheet underneath.
-2. **Go straight up.** Raise the flashlight without moving it closer to the mug across the table. Mark the edge again. The two pencil marks record what changed even after you turn the light off.
-3. **Take a step sideways.** Keep the light at the higher position, but move it around the mug. Watch where the shadow points. Try turning just the mug while holding the light still: see what happens to the outline when the handle comes into view.
+Here, borrow this light. **Trace** the shadow once. Lift the light **high** and trace again. Now take the light **around** to the other side, keeping it just as high. One last tracing.
 
-If the edge looks faint, start by turning off a second nearby light. But don’t throw away the blurry version. Put a check mark beside whichever shadow looks least like a mug. The [Exploratorium’s light-and-shadow workshop](https://www.exploratorium.edu/tinkering/projects/light-shadow-explorations) treats those hand-drawn silhouettes as something to make with, not just something to measure.
+::play[desk]
 
-You don’t have to take a photo. A scrap of paper with three marks is enough. Next time a low lamp makes the back of a chair look spindly, you might notice where the light is before you notice the chair.
+Move the light out of the way. Which two of the dotted outlines are the same length?
+
+The second and the third. Think of the minute hand on a clock, twenty minutes apart. If you took the light on a detour, hit Reset and try the three preset positions in order.
+
+There’s a little trick of perspective here. We’re looking down at an angle, so a line running away from us looks shorter. The readout measures along the tabletop, from the center of the base to the spot where the center of the rim projects onto the paper. The dotted lines trace the body of the mug, leaving out the handle.
+
+## A slide from the rim
+
+Picture a ray of light just grazing the rim. Climb on and ride it down to the paper. A steep slide drops you close to the mug. Flatten it out and you’ll have to travel quite a bit farther across the sheet.
+
+On this little stage the rays are parallel. Set the elevation to **45°**. You travel exactly as far across as you fall. The readout should give you **1.00** mug height.
+
+::play[guess]
+
+The [Smithsonian Astrophysical Observatory’s guide to shadows](https://hte.si.edu/shadowsmore.html) suggests working backward from the shape and length of a shadow to the arrangement of the object and the light. Let’s leave this light here on the page and borrow a real one.
+
+## Give the paper a tail
+
+An empty, opaque mug. A pencil. Your phone flashlight. Switch off a nearby lamp and shine the flashlight from the left, just above the rim. Put a pencil dot at the far tip of the shadow. If it’s gone off the edge, extend the page with the back of an old envelope.
+
+Lift the light straight up and make another dot. Then walk the light around the mug. A nearby flashlight sends out a spreading beam, so don’t worry if the marks disagree with the numbers on screen. Try holding the light still and turning just the mug until a fleck of light peeks through the shadow of the handle.
+
+One invitation from the [Exploratorium’s light and shadow workshop](https://www.exploratorium.edu/tinkering/projects/light-shadow-explorations) is to leave the table and go on a shadow hunt. Here’s a room to get you started. The light is somewhere outside the picture.
+
+::play[room]
+
+When you clear the table, put the mug and the light away. Keep the paper.
+
+Tomorrow, hand it to someone else. Three pencil dots. Which one nearly got away?

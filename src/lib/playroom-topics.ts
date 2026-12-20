@@ -18,6 +18,7 @@ const zhTags: Record<string, string> = {
   light: "光影",
   making: "动手做",
   repair: "修补",
+  seasons: "四季",
   "simple-recipes": "简单食谱",
   "small-experiments": "小实验",
   "video-games": "电子游戏",
@@ -49,5 +50,6 @@ export function storyKeywords({ data }: ArticleEntry) {
   const labels = [data.category, ...data.tags].flatMap((slug) => [
     slug, topicLabel(slug, false).toLowerCase(), topicLabel(slug, true)
   ]);
+  if (data.interactions) labels.push("interactive", "互动特写");
   return [...new Set(labels)].join(" ");
 }

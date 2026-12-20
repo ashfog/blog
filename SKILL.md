@@ -9,6 +9,8 @@ This is the complete portable article contract for ashfog, a bilingual everyday 
 
 ## Decide the scope
 
+For an interactive feature or magazine adaptation, also read [ashfog-magazine](skills/ashfog-magazine/SKILL.md) and its [block reference](skills/ashfog-magazine/references/blocks.md). Only registered, schema-checked `interactions` can be placed with standalone `::play[id]` paragraphs. The same release and asset checks apply.
+
 - **Preview:** if the request asks only to write, draft, prepare or preview, return the draft or a local preview without writing to GitHub.
 - **Publish:** when the user authorizes a live release, including through an applicable standing instruction, deploy only the requested content or changes. Do not assume a preview authorizes a push.
 - Normal ashfog stories have English and Simplified Chinese versions and an original cover. Deliver one complete pair per topic, not two unrelated articles. Follow an explicit exception or a fork's own editorial contract rather than imposing a pair on it; for a permitted single-language piece, the requested language takes precedence over `site.language`.

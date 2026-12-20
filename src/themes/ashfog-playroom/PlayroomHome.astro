@@ -10,7 +10,9 @@ const zh = language === "zh-CN";
 const href = (article: ArticleEntry) => `/articles/${getArticleSlug(article)}`;
 const archive = zh ? "/zh/articles/" : "/articles/";
 const categories = storyCategories(articles);
-const shelf = articles.slice(0, 8);
+const recent = articles.slice(0, 8);
+const lead = recent.find(a => a.data.featured);
+const shelf = lead ? [lead, ...recent.filter(a => a !== lead)] : recent;
 const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArticleHeroImage(a)}));
 ---
 <div class="play-home page-shell" data-play-home data-lang={language}>
@@ -56,10 +58,10 @@ const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArti
         const cover=getArticleHeroImage(article);
         return <article class:list={["play-card",{"play-feature":index===0}]} data-play-card={article.data.category} data-keywords={storyKeywords(article)}>
           <a class="play-card-link" href={href(article)}>
-            <figure>{cover && <img src={cover.src} srcset={cover.srcset} sizes={index===0 ? "(max-width: 720px) 95vw, 57vw" : "(max-width: 580px) 95vw, 34vw"} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async"/>}</figure>
+            <figure>{cover && <img src={cover.src} srcset={cover.srcset} sizes={index===0 ? "(max-width: 720px) 95vw, 57vw" : "(max-width: 580px) 95vw, 34vw"} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" style={article.data.coverFocusX == null ? undefined : `object-position:${article.data.coverFocusX}% 50%`}/>}</figure>
             <div class="play-card-copy">
-              <span class="play-category">{topicLabel(article.data.category, zh)}</span>
-              <h3>{article.data.title}</h3><p>{article.data.description}</p>
+              <span class="play-category">{article.data.interactions && (zh ? "✳ 互动特写 · " : "✳ Interactive · ")}{topicLabel(article.data.category, zh)}</span>
+              <h3>{zh && article.data.interactions ? article.data.title.split(/(?<=[，：！？])/u).map(part => <span>{part}</span>) : article.data.title}</h3><p>{article.data.description}</p>
               <div class="play-card-meta"><time datetime={article.data.publishedAt.toISOString()}>{formatArticleDate(article.data.publishedAt,language)}</time><span>{articleReadingMinutes(article)}{zh ? " 分钟" : " min"}</span></div>
             </div>
           </a>
@@ -74,6 +76,7 @@ const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArti
   import "./story-filter";
 </script>
 <style>
+  .play-card h3 span { display: inline-block; max-width: 100%; }
   .play-result { display: flex; align-items: center; gap: 0 1rem; flex-wrap: wrap; }
   .play-result span { margin-right: auto; }
   .play-result a:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }

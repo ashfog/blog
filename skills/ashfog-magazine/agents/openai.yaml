@@ -1,0 +1,4 @@
+interface:
+  display_name: "ASHFOG 独立杂志"
+  short_description: "为 ASHFOG 策划、制作、验收与发布双语互动杂志文章"
+  default_prompt: "用 $ashfog-magazine 制作一篇双语互动文章，先给我本地预览。"
