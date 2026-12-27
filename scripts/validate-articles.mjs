@@ -97,6 +97,7 @@ for (const [label, markdown] of [
   ["nested interactive", "> ::play[example]"],
   ["embedded interactive", "See ::play[example]"],
   ["raw script", "<script>alert(1)</script>"],
+  ["raw iframe", "<iframe src=\"https://example.com\"></iframe>"],
   ["unsafe URL", "[link](javascript:alert(1))"],
   ["entity-obfuscated URL", "[link](javascript&colon;alert(1))"],
   ["control-character URL", "[link](jav&#x09;ascript:alert(1))"],
@@ -157,6 +158,10 @@ for (const absolutePath of articleFiles) {
     throw new Error(`${relativePath}: updatedAt must not be earlier than publishedAt`);
   }
 
+  const shortId = frontmatterValue(document.frontmatter, "youtubeShortId");
+  if (shortId !== undefined && !/^[A-Za-z0-9_-]{11}$/u.test(shortId)) {
+    throw new Error(`${relativePath}: youtubeShortId must be an 11-character YouTube ID, not a URL`);
+  }
   const localImages = validateMarkdown(document.body, relativePath);
   const hero = frontmatterValue(document.frontmatter, "heroImageUrl");
   if (hero?.startsWith("/")) {

@@ -144,6 +144,16 @@ for (const file of htmlFiles) {
   if (structuredArticle) {
     assert.equal(structuredArticle.inLanguage, documentLanguage, `${label}: article structured-data language`);
     validateExternalArticleBodyLinks(html, label);
+    const videoFrames = [...getArticleProseHtml(html).matchAll(/<iframe\b[^>]*>/giu)].map(([tag]) => tag);
+    assert.ok(videoFrames.length <= 1, `${label}: a story has at most one embedded Short`);
+    for (const tag of videoFrames) {
+      const src = getHtmlAttribute(tag, "src") ?? "";
+      assert.match(src, /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/, `${label}: fixed YouTube embed origin and validated ID`);
+      assert.equal(getHtmlAttribute(tag, "loading"), "lazy", `${label}: lazy player`);
+      assert.equal(getHtmlAttribute(tag, "referrerpolicy"), "strict-origin-when-cross-origin", `${label}: embedded player referrer`);
+      assert.ok(getHtmlAttribute(tag, "title"), `${label}: accessible player title`);
+      assert.ok(html.includes(`https://youtube.com/shorts/${src.split("/").at(-1)}`), `${label}: original YouTube fallback link`);
+    }
     for (const [tag] of getArticleProseHtml(html).matchAll(/<img\b[^>]*>/giu)) {
       assert.equal(getHtmlAttribute(tag, "loading"), "lazy", `${label}: lazy inline images`);
       assert.equal(getHtmlAttribute(tag, "decoding"), "async", `${label}: async inline images`);

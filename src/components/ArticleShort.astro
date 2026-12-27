@@ -1,0 +1,50 @@
+---
+interface Props {
+  videoId: string;
+  title: string;
+  isZh: boolean;
+}
+const { videoId, title, isZh } = Astro.props;
+if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error("Invalid YouTube Short ID");
+const label = isZh ? "观看原版短片" : "Watch the original short";
+const videoUrl = `https://youtube.com/shorts/${videoId}`;
+---
+<figure id="watch-short" class="article-short" aria-label={label} data-pagefind-ignore>
+  <figcaption><span>YouTube Shorts</span><strong>{label}</strong></figcaption>
+  <iframe
+    src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+    title={`${label}: ${title}`}
+    width="360"
+    height="640"
+    loading="lazy"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="encrypted-media; picture-in-picture; fullscreen"
+    allowfullscreen
+  ></iframe>
+  <div class="short-fallback">
+    <a href={videoUrl} target="_blank" rel="noopener noreferrer">{isZh ? "在 YouTube 打开 ↗" : "Open in YouTube ↗"}</a>
+    <small>{isZh ? "播放器由 YouTube 提供，播放需可访问 YouTube。" : "Player provided by YouTube. Playback requires access to YouTube."}</small>
+  </div>
+</figure>
+<style>
+  .article-short {
+    scroll-margin-top: 110px;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto 2.8rem;
+    padding: clamp(10px, 2.6vw, 18px);
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  figcaption {
+    display: flex; flex-direction: column; gap: 3px;
+    margin-bottom: 12px; font-family: var(--font-sans); text-align: start;
+  }
+  figcaption span { color: var(--accent); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+  figcaption strong { color: var(--ink); font-size: 1rem; font-weight: 600; }
+  iframe { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border: 0; border-radius: 10px; background: #111; }
+  .short-fallback { display: grid; gap: 4px; margin-top: 10px; font-family: var(--font-sans); font-size: .82rem; }
+  .short-fallback a { width: fit-content; min-height: 44px; display: inline-flex; align-items: center; }
+  .short-fallback small { color: var(--muted); line-height: 1.45; }
+</style>

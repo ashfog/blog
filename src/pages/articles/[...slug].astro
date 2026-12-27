@@ -6,6 +6,7 @@ import MagazineBlock from "../../components/magazine/MagazineBlock.astro";
 import ArticleComments from "../../components/ArticleComments.astro";
 import ArticleRecommendations from "../../components/ArticleRecommendations.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
+import ArticleShort from "../../components/ArticleShort.astro";
 import { describeArticleCard, CARD_WIDTH, CARD_HEIGHT } from "../../lib/article-card";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
@@ -33,6 +34,7 @@ export async function getStaticPaths() {
       || getArticleSlug(article) !== `${originalSlug}-zh` || translations.has(originalSlug)
       || original.data.category !== article.data.category
       || original.data.coverFocusX !== article.data.coverFocusX
+      || original.data.youtubeShortId !== article.data.youtubeShortId
       || (original.data.interactions && original.data.featured !== article.data.featured)
       || interactionPlan(original.data.interactions) !== interactionPlan(article.data.interactions)
       || original.data.publishedAt.getTime() !== article.data.publishedAt.getTime()
@@ -110,6 +112,7 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
     <header class="article-header" lang={articleLanguage} dir={articleDirection}>
       <div class="article-kicker" lang={uiLanguage} dir={siteDirection}>
         <div><a href={topicPath(article.data.category, chineseTopics)}>{categoryDisplay}</a>
+          {article.data.youtubeShortId && <a class="skip-to-play" href="#watch-short" data-pagefind-ignore>{isZh ? "观看短片 ↓" : "Watch the film ↓"}</a>}
           {blocks && <a class="skip-to-play" href={`#play-${blocks[0].id}`} data-pagefind-ignore>{isZh ? "开始互动 ↓" : "Try it ↓"}</a>}
         </div>
         {counterpartPath ? (
@@ -149,6 +152,7 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
         </details>
       </aside>}
       <div class="article-prose" lang={articleLanguage} dir={articleDirection}>
+        {article.data.youtubeShortId && <ArticleShort videoId={article.data.youtubeShortId} title={article.data.title} isZh={isZh} />}
         {blocks ? sections.map((html, index) => <>
           <Fragment set:html={html} />
           {blocks[index] && <MagazineBlock block={blocks[index]} isZh={isZh} />}

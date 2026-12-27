@@ -34,6 +34,7 @@ const articles = defineCollection({
     heroImageUrl: z.union([httpsImageUrl, z.string().regex(localImagePath)]).optional(),
     heroImageAlt: z.string().trim().min(5).max(180).optional(),
     coverFocusX: z.number().min(0).max(100).optional(),
+    youtubeShortId: z.string().regex(/^[A-Za-z0-9_-]{11}$/, { message: "Use only an 11-character YouTube video ID" }).optional(),
     featured: z.boolean().default(false),
     interactions: interactions.optional(),
     sources: z.array(z.object({

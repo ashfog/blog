@@ -51,6 +51,7 @@ sources:
 - Optional `updatedAt` is for revisions and cannot precede `publishedAt`. Both are valid date-times.
 - Choose one supported category: `life`, `places`, `food`, `ideas`, `culture`, `media`, `community`, `web`, `research`, `models`, `agents`, `open-source`, `developer-tools`, `infrastructure`, `hardware`, `security`, or `policy`.
 - Use 1–10 unique lowercase hyphenated tags, ideally reusing an existing useful tag. `featured` is a boolean, normally false. `sources` is an array of `{title, url}` objects with absolute HTTP or HTTPS URLs; omit it or use `[]` if no references are necessary. The schema rejects unknown keys.
+- For an explicitly requested embedded YouTube Short, set optional `youtubeShortId` to its 11-character ID (not the full URL). Both editions must use the same ID. The article template renders a lazy, privacy-enhanced 9:16 player and the original YouTube link; verify playback in the page before reporting it. Do not paste raw iframe HTML or embed other domains.
 - Use ordinary Markdown with headings, useful link text and direct image syntax. No raw HTML, scripts, frames, event handlers or unsafe protocols. External links use HTTP or HTTPS; internal site paths and anchors are fine. Inline images require meaningful alt text and direct HTTPS or a permitted scoped local image path; no reference-style images.
 
 ## Cover and figures
