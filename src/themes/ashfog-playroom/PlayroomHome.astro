@@ -10,9 +10,7 @@ const zh = language === "zh-CN";
 const href = (article: ArticleEntry) => `/articles/${getArticleSlug(article)}`;
 const archive = zh ? "/zh/articles/" : "/articles/";
 const categories = storyCategories(articles);
-const recent = articles.slice(0, 8);
-const lead = recent.find(a => a.data.featured);
-const shelf = lead ? [lead, ...recent.filter(a => a !== lead)] : recent;
+const shelf = articles.slice(0, 8);
 const allLinks = articles.map(a=>({title:a.data.title,href:href(a),cover:getArticleHeroImage(a)}));
 ---
 <div class="play-home page-shell" data-play-home data-lang={language}>

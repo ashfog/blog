@@ -51,9 +51,14 @@ for (const prefix of ["", "zh/"]) {
   for (const page of pages) {
     assert.ok(page.includes(`href="${searchPath}"`), `${searchPath}: missing full-text search link`);
   }
-  const total = [...pages[1].matchAll(/<article\b[^>]*\bdata-shelf-post=/gu)].length;
-  const recent = [...pages[0].matchAll(/<article\b[^>]*\bdata-play-card=/gu)].length;
-  assert.equal(recent, Math.min(total, 8), `${prefix}homepage: latest eight stories`);
+  const [home, archive] = pages.map(html =>
+    [...html.matchAll(/<article\b[^>]*\bdata-(?:play-card|shelf-post)=[^>]*>[\s\S]*?<\/article>/gu)].map(([card]) => {
+      const href = getHtmlAttribute(card.match(/<a\b[^>]*>/u)?.[0] ?? "", "href");
+      assert.ok(href, `${prefix}story card needs a link`);
+      return href;
+    })
+  );
+  assert.deepEqual(home, archive.slice(0, 8), `${prefix}homepage must match the latest eight stories in archive order`);
 }
 
 async function listHtml(directory = dist) {
