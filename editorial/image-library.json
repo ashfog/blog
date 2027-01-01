@@ -9,92 +9,13 @@
       1536
     ]
   },
-  "storyImages": [
-    {
-      "id": "developer-tools-main-a",
-      "category": "developer-tools",
-      "variant": "main",
-      "alt": "Paper collage of abstract developer-tool structures and signal paths"
-    },
-    {
-      "id": "developer-tools-main-b",
-      "category": "developer-tools",
-      "variant": "main",
-      "alt": "Paper collage of layered developer-tool components and branching paths"
-    },
-    {
-      "id": "developer-tools-light",
-      "category": "developer-tools",
-      "variant": "light",
-      "alt": "Abstract developer-tool forms and signal paths on a light field"
-    },
-    {
-      "id": "developer-tools-dark",
-      "category": "developer-tools",
-      "variant": "dark",
-      "alt": "Abstract developer-tool forms and signal paths on a dark field"
-    },
-    {
-      "id": "community-main-a",
-      "category": "community",
-      "variant": "main",
-      "alt": "Paper collage of abstract community structures and signal paths"
-    },
-    {
-      "id": "community-main-b",
-      "category": "community",
-      "variant": "main",
-      "alt": "Paper collage of layered community components and branching paths"
-    },
-    {
-      "id": "community-light",
-      "category": "community",
-      "variant": "light",
-      "alt": "Abstract community forms and signal paths on a light field"
-    },
-    {
-      "id": "community-dark",
-      "category": "community",
-      "variant": "dark",
-      "alt": "Abstract community forms and signal paths on a dark field"
-    }
-  ],
+  "storyImages": [],
   "pageImages": [
-    {
-      "id": "page-home",
-      "page": "home",
-      "variant": "main",
-      "alt": "Abstract collage of layered signals converging into a clear path"
-    },
     {
       "id": "page-analysis",
       "page": "analysis",
       "variant": "main",
       "alt": "Abstract collage of multiple evidence trails converging into analysis"
-    },
-    {
-      "id": "page-archive",
-      "page": "archive",
-      "variant": "light",
-      "alt": "Abstract collage of daily editions arranged along a timeline"
-    },
-    {
-      "id": "page-topics",
-      "page": "topics",
-      "variant": "main",
-      "alt": "Abstract collage of varied topics forming a signal map"
-    },
-    {
-      "id": "page-about",
-      "page": "about",
-      "variant": "dark",
-      "alt": "Abstract collage of evidence, boundaries, and editorial judgment"
-    },
-    {
-      "id": "page-search",
-      "page": "search",
-      "variant": "light",
-      "alt": "Abstract collage of one useful signal emerging from open space"
     },
     {
       "id": "page-404",
@@ -104,10 +25,6 @@
     }
   ],
   "storyReservePageIds": [
-    "page-archive",
-    "page-topics",
-    "page-about",
-    "page-search",
     "page-404"
   ]
 }
