@@ -30,23 +30,52 @@ const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.t
      </template>
    ))}
   </article>
-  <article class="cab-card spark" data-firefly>
-   <div class="cab-top"><span class="cab-badge" aria-hidden="true">✣</span><span>{zh?"15 秒挑战":"15-SECOND CHALLENGE"}</span></div>
+  <article class="cab-card spark" data-firefly data-playing="false">
+   <div class="cab-top"><span class="cab-badge game-badge" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M20 9c-1-3-2-4-5-5m5 5c1-3 2-4 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18 17C6 8 3 18 7 24c3 4 8 2 13-3m2-4c12-9 15 1 11 7-3 4-8 2-13-3" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.7"/><ellipse cx="20" cy="25" rx="4.6" ry="8.5" fill="currentColor"/><circle cx="20" cy="13" r="3.6" fill="currentColor"/><circle cx="20" cy="32" r="1.5" fill="#dbfa65"/></svg></span><span>{zh?"15 秒挑战":"15-SECOND CHALLENGE"}</span></div>
    <h3>{zh?"捕捉萤火":"Catch the firefly"}</h3><p>{zh?"15 秒内点亮着的格子。点错扣 1 秒。":"Tap the glowing tile in 15 seconds. A miss costs one second."}</p>
-   <div class="spark-clock"><span data-clock role="timer" aria-live="off">15.0 s</span><progress data-countdown value="15" max="15" aria-label={zh?"剩余时间":"Time remaining"}></progress></div>
-   <div class="spark-board" aria-label={zh?"萤火虫棋盘":"Firefly board"}>
-     {Array.from({length:9},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit="false" disabled aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}><span aria-hidden="true">✦</span></button>)}
+   <div class="spark-clock">
+     <div class="clock-readout"><span class="game-label">{zh?"剩余时间":"TIME LEFT"}</span><span data-clock role="timer" aria-live="off">15.0 s</span></div>
+     <progress data-countdown value="15" max="15" aria-label={zh?"剩余时间":"Time remaining"}></progress>
    </div>
-   <div class="spark-footer"><div class="result" data-score>{zh?"本局 0 · 最佳 0":"Score 0 · Best 0"}</div><button class="cab-action spark-start" type="button" data-start disabled>{zh?"开始":"Start"}</button></div>
+   <div class="spark-board" aria-label={zh?"萤火虫棋盘":"Firefly board"}>
+     {Array.from({length:9},(_,i)=><button class="spark-cell" type="button" data-cell={i} data-lit="false" disabled aria-label={zh?`格子 ${i+1}`:`Tile ${i+1}`}>
+        <span class="cell-index" aria-hidden="true">{i+1}</span>
+        <span class="firefly-halo" aria-hidden="true"></span>
+        <span class="firefly" aria-hidden="true"><svg viewBox="0 0 60 52" fill="none">
+          <path d="M29 17c-2-5-5-8-9-9m11 9c2-5 5-8 9-9" stroke="#f3f5c2" stroke-width="1.6" stroke-linecap="round"/>
+          <path class="fly-wing" d="M26 24C10 9 1 16 6 28c4 8 12 5 24 0M34 24C50 9 59 16 54 28c-4 8-12 5-24 0" fill="#ccbafb" fill-opacity=".52" stroke="#d8cef5" stroke-width="1.5"/>
+          <path d="M10 21l15 6m25-6-15 6" stroke="#e4dbff" stroke-opacity=".55" stroke-width="1"/>
+          <ellipse class="fly-abdomen" cx="30" cy="34" rx="6.5" ry="12" fill="#e7ff7c"/><path d="M25 29h10m-9 6h8" stroke="#bbd85a" stroke-width="1.2" opacity=".7"/>
+          <ellipse cx="30" cy="24" rx="5" ry="6.6" fill="#533f70"/><circle cx="30" cy="16.5" r="4.1" fill="#e9f1c5"/>
+          <circle cx="8" cy="11" r="1.5" fill="#dbfa65"/><circle cx="52" cy="39" r="1.8" fill="#dbfa65"/>
+        </svg></span>
+      </button>)}
+   </div>
+   <div class="spark-footer">
+     <div class="spark-scores" data-score><div class="spark-stat"><span class="game-label">{zh?"本局":"SCORE"}</span><strong data-score-value>0</strong></div><div class="spark-stat best"><span class="game-label">{zh?"最佳":"BEST"}</span><strong data-best-value>0</strong></div></div>
+     <button class="cab-action spark-start" type="button" data-start disabled>{zh?"开始":"Start"}</button>
+   </div>
    <div class="sr" data-game-status role="status"></div>
   </article>
   <article class="cab-card lamps" data-lamps data-solved="false">
-   <div class="cab-top"><span class="cab-badge" aria-hidden="true">▦</span><span>{zh?"九格谜题":"NINE-TILE PUZZLE"}</span></div>
+   <div class="cab-top"><span class="cab-badge game-badge" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M16 9V7a4 4 0 0 1 8 0v2M12 11h16l5 5H7l5-5Zm-3 5 2 15h18l2-15M13 34h14" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 19c-5 5-5 8 0 10 5-2 5-5 0-10Z" fill="currentColor"/></svg></span><span>{zh?"九格谜题":"NINE-TILE PUZZLE"}</span></div>
    <h3>{zh?"雾灯阵":"Fog lights"}</h3><p>{zh?"点一盏会一起翻转它和上下左右的灯。让九盏全亮。":"Tap a lamp to flip it and its neighbors above, below, left and right. Light all nine."}</p>
-   <div class="lamp-board" aria-label={zh?"九盏雾灯":"Nine fog lamps"}>
-     {Array.from({length:9},(_,i)=><button class="lamp-cell" type="button" data-lamp={i} aria-pressed="false" aria-label={zh?`灯 ${i+1}`:`Lamp ${i+1}`} disabled><span class="lamp-bulb" aria-hidden="true"></span></button>)}
+   <div class="lamp-result" role="status" data-lamp-score>
+     <div class="lamp-readout"><span class="game-label">{zh?"点亮进度":"LAMP STATUS"}</span><span data-lamp-text></span></div>
+     <span class="lamp-dots" data-lamp-dots aria-hidden="true"></span>
    </div>
-   <div class="result lamp-result" role="status" data-lamp-score><span class="lamp-dots" data-lamp-dots aria-hidden="true"></span><span data-lamp-text></span></div>
+   <div class="lamp-board" aria-label={zh?"九盏雾灯":"Nine fog lamps"}>
+     {Array.from({length:9},(_,i)=><button class="lamp-cell" type="button" data-lamp={i} aria-pressed="false" aria-label={zh?`灯 ${i+1}`:`Lamp ${i+1}`} disabled>
+       <span class="cell-index" aria-hidden="true">{i+1}</span><span class="lamp-aura" aria-hidden="true"></span>
+       <svg class="lantern" aria-hidden="true" viewBox="0 0 44 48" fill="none">
+        <path d="M18 10V7a4 4 0 0 1 8 0v3" class="lantern-frame" stroke-width="1.6"/>
+        <path class="lantern-glass" d="M10 18h24l-3 21H13L10 18Z"/>
+        <path d="M22 22c-4 5-6 8-3 11 3 3 8 1 9-2 1-3-1-5-4-8 0 3-2 4-2 4v-5Z" class="lantern-flame"/>
+        <path d="M14 11h16l5 6H9l5-6Zm-4 7 3 21h18l3-21M19 19l1 20m5-20-1 20M12 41h20" class="lantern-frame" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+       </svg>
+       <span class="lamp-indicator" aria-hidden="true"></span>
+     </button>)}
+   </div>
    <div class="lamp-actions"><button class="cab-action puzzle-new" type="button" data-lamp-new disabled>{zh?"换一关":"New puzzle"}</button><button class="puzzle-hint" type="button" data-lamp-hint disabled>{zh?"给个提示":"Hint"}</button></div>
   </article>
  </div>
@@ -69,6 +98,8 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
   const cells=[...root.querySelectorAll<HTMLButtonElement>("[data-cell]")];
   const start=root.querySelector<HTMLButtonElement>("[data-start]");
   const score=root.querySelector<HTMLElement>("[data-score]");
+  const scoreValue=score?.querySelector<HTMLElement>("[data-score-value]");
+  const bestValue=score?.querySelector<HTMLElement>("[data-best-value]");
   const clock=root.querySelector<HTMLElement>("[data-clock]");
   const meter=root.querySelector<HTMLProgressElement>("[data-countdown]");
   const status=root.querySelector<HTMLElement>("[data-game-status]");
@@ -81,7 +112,9 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
   let ended=false;
   let ticker:number|undefined;
   const drawScore=()=>{
-    if(score) score.textContent=zh?(ended?`结束 · 抓到 ${total} 只 · 最佳 ${best}`:`本局 ${total} · 最佳 ${best}`):(ended?`Time's up · ${total} caught · Best ${best}`:`Score ${total} · Best ${best}`);
+    if(scoreValue) scoreValue.textContent=String(total);
+    if(bestValue) bestValue.textContent=String(best);
+    if(score) score.setAttribute("aria-label",zh?(ended?`结束 · 抓到 ${total} 只 · 最佳 ${best}`:`本局 ${total} · 最佳 ${best}`):(ended?`Time's up · ${total} caught · Best ${best}`:`Score ${total} · Best ${best}`));
   };
   const drawBoard=()=>{
     cells.forEach((c,i)=>{
@@ -105,6 +138,7 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
     if(!active)return;
     const hadFocus=game?.contains(document.activeElement);
     active=false;ended=true;target=-1;
+    if(game)game.dataset.playing="false";
     window.clearInterval(ticker);
     if(total>best){best=total;put("firefly-best-v2",String(best));}
     drawClock(0);drawBoard();drawScore();
@@ -129,6 +163,9 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
       return;
     }
     total++;
+    const caught=cells[i];
+    caught.dataset.hit="true";
+    window.setTimeout(()=>{delete caught.dataset.hit;},250);
     target=(target+1+Math.floor(Math.random()*(cells.length-1)))%cells.length;
     drawBoard();drawScore();
     if(keyboard)cells[target].focus({preventScroll:true});
@@ -139,6 +176,7 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
     start.addEventListener("click",event=>{
       if(active)return;
       total=0;ended=false;active=true;
+      if(game)game.dataset.playing="true";
       target=Math.floor(Math.random()*cells.length);
       deadline=performance.now()+roundMillis;
       start.disabled=true;
@@ -240,38 +278,85 @@ button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;
 .picked-cover{display:block;inline-size:min(100%,200px);aspect-ratio:3/2;block-size:auto;object-fit:cover;border-radius:12px;background:var(--bg);transition:filter .18s ease}
 .picked-placeholder{display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line);text-align:center;font-size:.8rem;font-weight:500;color:var(--muted)}
 .picked-story:hover .picked-cover{filter:brightness(1.12)}
-.lamp-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;width:min(100%,240px);margin:auto auto 0}
-.lamp-result{text-align:center}.lamp-actions{justify-content:center;margin-bottom:auto}
-.lamp-cell{min-height:48px;padding:0;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--line-strong) 80%,#ffaa85);border-radius:12px;background:color-mix(in srgb,var(--bg) 88%,#3a2430);box-shadow:inset 0 1px 0 #ffffff10;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
-.lamp-bulb{width:14px;height:18px;border-radius:50% 50% 46% 46%;border:1.5px solid color-mix(in srgb,var(--faint) 70%,transparent);background:transparent;position:relative;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
-.lamp-bulb::after{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--faint) 55%,transparent)}
-.lamp-cell[data-lit=true]{background:radial-gradient(circle at 50% 42%,#ffd2bc 0 18%,#ffaa85 46%,#c56a4a 100%);border-color:#ffc2a6;box-shadow:0 0 16px #ffaa8570,inset 0 1px 0 #fff6}
-.lamp-cell[data-lit=true] .lamp-bulb{background:#fff4ea;border-color:#fff4ea;box-shadow:0 0 10px #fff1df,0 0 18px #ffb089;transform:translateY(-1px)}
-.lamp-cell[data-lit=true] .lamp-bulb::after{background:#ffe1cf}
-.lamp-cell[data-hint=true]{outline:2px dashed var(--accent);outline-offset:2px}.lamp-cell:disabled{cursor:default}
-.lamp-result{display:flex;flex-direction:column;align-items:center;gap:6px}
-.lamp-dots{display:flex;gap:5px;justify-content:center}
-.lamp-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--faint) 45%,transparent);display:block}
-.lamp-dots i[data-on=true]{background:#ffaa85;box-shadow:0 0 6px #ffaa8599}
-.lamp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.puzzle-new{min-height:42px;padding-inline:12px}.puzzle-hint{min-height:42px;padding-inline:8px;border:1px solid var(--line-strong);border-radius:30px;background:transparent;color:var(--ink)}.puzzle-hint:disabled{opacity:.5;cursor:default}
-.lamps[data-solved=true] .lamp-result{color:var(--accent);font-weight:750}
-.spark-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:6px}
-.spark-cell{min-height:48px;padding:0;border:1px solid var(--line-strong);border-radius:12px;background:color-mix(in srgb,var(--bg) 86%,#2c2344);color:var(--muted);box-shadow:inset 0 1px 0 #ffffff10;transition:background .16s ease,box-shadow .16s ease,border-color .16s ease}
-.spark-cell span{visibility:visible;opacity:0;display:inline-block;font-size:1.05rem;line-height:1;transition:opacity .16s ease,transform .16s ease}
-.spark-cell[data-preview=true] span{opacity:.9;color:#6d8f12;text-shadow:0 0 8px #dbfa6588}
-:global(html[data-theme="dark"]) .spark-cell[data-preview=true] span{color:#dbfa65}
-.spark-cell[data-lit=true]{background:radial-gradient(circle at 50% 48%,#f7ffe8 0 7%,#dbfa65 18%,transparent 46%),color-mix(in srgb,var(--bg) 70%,#243018);border-color:#dbfa65;box-shadow:0 0 18px #dbfa6666,inset 0 0 12px #dbfa6633}
-.spark-cell[data-lit=true] span{opacity:1;color:#f8ffe9;text-shadow:0 0 6px #fff,0 0 14px #dbfa65;transform:scale(1.15)}
-.spark-cell[data-miss=true]{background:#5a2432;border-color:#c46b78;box-shadow:inset 0 0 0 1px #c46b78}
-.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.spark-clock{display:flex;align-items:center;gap:8px;margin:0 0 8px}.spark-clock span{font:750 .85rem/1.25 var(--play-mono);min-width:6ch;font-variant-numeric:tabular-nums}.spark-clock span[data-urgent="true"]{color:var(--play-coral,var(--accent))}
-.spark-clock progress{flex:1;min-width:44px;height:7px;accent-color:#dbfa65}
-.spark-clock progress[data-warm="true"]{accent-color:#f0c36a}
-.spark-clock progress[data-urgent="true"]{accent-color:#ff8d78}
-.spark-cell:disabled{cursor:default}
-.spark-cell:disabled:not([data-preview=true]){opacity:.78}
-.spark-start{min-height:42px;padding-inline:11px;flex-shrink:0;margin-top:3px}.spark-footer .result{font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){.spark-cell,.spark-cell span,.lamp-cell,.lamp-bulb{transition:none}}
+/* Two little analog games: a moonlit terrarium and a cabinet of amber lanterns. */
+.spark,.lamps{position:relative;isolation:isolate;overflow:hidden}
+.spark{background:radial-gradient(ellipse at 91% 4%,#b5a0eb28,transparent 41%),color-mix(in srgb,var(--tile) 8%,var(--surface))}
+.lamps{background:radial-gradient(ellipse at 91% 6%,#ffaa8529,transparent 43%),color-mix(in srgb,var(--tile) 8%,var(--surface))}
+.game-badge{position:relative;box-shadow:inset 0 0 0 1px #ffffff66,0 3px 0 #1e132519}
+.game-badge svg{width:28px;height:28px}
+.game-label{font:650 .64rem/1.2 ui-monospace,monospace;letter-spacing:.045em;color:var(--muted)}
+.spark-board,.lamp-board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:7px;padding:9px;border-radius:16px;overflow:visible;width:100%;box-shadow:inset 0 2px 6px #06040e80,0 2px 0 #fff1}
+.spark-board{background:radial-gradient(ellipse at 45% 52%,#273a37 0%,#1c2430 38%,#171329 95%);border:1px solid #61567a}
+.lamp-board{background:radial-gradient(ellipse at 50% 46%,#54382d 0%,#2c232b 45%,#211929 98%);border:1px solid #8a5d5580;margin:0 auto}
+.spark-cell,.lamp-cell{position:relative;isolation:isolate;display:grid;place-items:center;min-height:48px;aspect-ratio:1.8;border-radius:10px;padding:0;overflow:hidden;touch-action:manipulation;transition:background .18s,border-color .18s,box-shadow .18s,transform .14s}
+.spark-cell{background:radial-gradient(ellipse at 50% 100%,#34473a33,transparent 73%),linear-gradient(155deg,#26243a,#1c172c 78%);border:1px solid #655777;color:#e5e1f5;box-shadow:inset 0 1px 0 #ffffff13}
+.spark-cell::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 18% 79%,#9dac8b40 0 1px,transparent 1.6px),radial-gradient(circle at 74% 18%,#c1c9892a 0 1px,transparent 1.5px),radial-gradient(circle at 87% 68%,#8b94b42e 0 1px,transparent 1.6px);pointer-events:none}
+.cell-index{position:absolute;top:5px;left:6px;font:600 .58rem/1 ui-monospace,monospace;letter-spacing:.02em;color:#ada3c0;opacity:.72;pointer-events:none}
+.spark-cell:not(:disabled):hover{border-color:#b1a2d6;transform:translateY(-1px)}
+.spark-cell:focus-visible,.lamp-cell:focus-visible{outline:2px solid #e9ff85;outline-offset:2px}
+.spark-cell:disabled,.lamp-cell:disabled{cursor:default}
+.firefly{position:relative;width:min(44px,64%);height:39px;display:grid;place-items:center;visibility:hidden;opacity:0;transform:scale(.78);pointer-events:none;transition:transform .13s}
+.firefly svg{width:100%;height:100%;overflow:visible}
+.firefly-halo{position:absolute;inset:6%;opacity:0;background:radial-gradient(ellipse at 50% 62%,#ddfa6599 0%,#b9e54a33 29%,#b9e54a0a 60%,transparent 75%);pointer-events:none}
+.spark-cell[data-preview=true] .firefly,.spark-cell[data-lit=true] .firefly{visibility:visible;opacity:1;transform:scale(1)}
+.spark-cell[data-preview=true] .firefly-halo,.spark-cell[data-lit=true] .firefly-halo{opacity:1}
+.fly-abdomen{filter:drop-shadow(0 0 4px #f7ffb4) drop-shadow(0 0 9px #b8ef51)}
+.spark-cell[data-preview=true]{border-color:#9aa764}
+.spark-cell[data-lit=true]{border-color:#e0f784;background:radial-gradient(ellipse at 50% 70%,#5a783d90,transparent 72%),linear-gradient(155deg,#343b36,#242335);box-shadow:0 0 17px #c9f45b44,inset 0 0 11px #c9f45b2e}
+.spark-cell[data-lit=true] .cell-index{color:#efffc4}
+.spark-cell[data-hit=true]{animation:firefly-catch .25s ease-out}
+@keyframes firefly-catch{0%{box-shadow:inset 0 0 0 2px #e7ff9a,0 0 16px #e7ff9a}100%{box-shadow:inset 0 1px 0 #ffffff13}}
+.spark-cell[data-miss=true]{background:linear-gradient(145deg,#672a3e,#361b2d);border-color:#f08f98;box-shadow:inset 0 0 0 1px #f08f9870}
+.spark-clock{display:grid;gap:6px;margin:auto 0 8px}
+.clock-readout{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.clock-readout [data-clock]{font:750 1.02rem/1.2 var(--play-mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock-readout [data-clock][data-urgent=true]{color:var(--play-coral,var(--accent))}
+.spark-clock progress{--time-color:#dbfa65;display:block;width:100%;height:7px;appearance:none;border:0;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--line-strong) 78%,var(--bg));accent-color:var(--time-color)}
+.spark-clock progress::-webkit-progress-bar{background:color-mix(in srgb,var(--line-strong) 78%,var(--bg));border-radius:10px}
+.spark-clock progress::-webkit-progress-value{background:linear-gradient(90deg,#81b75e,var(--time-color));border-radius:10px;box-shadow:0 0 6px var(--time-color)}
+.spark-clock progress::-moz-progress-bar{background:var(--time-color);border-radius:10px}
+.spark-clock progress[data-warm=true]{--time-color:#ffc56b}
+.spark-clock progress[data-urgent=true]{--time-color:#ff8d78}
+.spark-footer{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:12px}
+.spark-scores{display:flex;gap:6px;min-width:0;flex:1}
+.spark-stat{display:grid;justify-items:start;gap:3px;min-width:0;flex:1;max-width:88px;padding:7px 9px;border-radius:9px;background:color-mix(in srgb,var(--bg) 52%,var(--surface));border:1px solid var(--line)}
+.spark-stat strong{font:800 1.23rem/1 var(--font-sans);font-variant-numeric:tabular-nums;color:var(--ink)}
+.spark-stat.best strong{color:color-mix(in srgb,#a4b52b 60%,var(--ink))}
+:global(html[data-theme=dark]) .spark-stat.best strong{color:#dbfa65}
+.spark-start{min-height:43px;padding-inline:12px;flex-shrink:0;white-space:nowrap}
+.spark[data-playing=true] .spark-start{opacity:.48}
+.lamp-cell{background:linear-gradient(150deg,#302831,#1e1928 78%);border:1px solid #685468;color:#ba9c9a;box-shadow:inset 0 1px 0 #ffffff12}
+.lamp-cell:not(:disabled):hover{border-color:#f4b28c;transform:translateY(-1px)}
+.lamp-cell .cell-index{color:#b79eab}
+.lantern{z-index:1;width:min(35px,60%);height:40px;transition:filter .2s,transform .2s;pointer-events:none;overflow:visible}
+.lantern-frame{stroke:#877681;transition:stroke .2s}
+.lantern-glass{fill:#171522;transition:fill .2s}
+.lantern-flame{fill:#655568;transition:fill .2s,filter .2s}
+.lamp-aura{position:absolute;inset:4%;background:radial-gradient(ellipse at 50% 54%,#ffce8b6b 0%,#ff9e6040 26%,#ffaf7115 52%,transparent 76%);opacity:0;transition:opacity .25s;pointer-events:none}
+.lamp-indicator{position:absolute;right:6px;top:7px;width:4px;height:4px;border-radius:50%;background:#6b596c;pointer-events:none}
+.lamp-cell[data-lit=true]{background:radial-gradient(ellipse at 50% 65%,#8c503a65,transparent 84%),linear-gradient(150deg,#493039,#251d2a);border-color:#e5a074;box-shadow:inset 0 0 12px #e8a66b20,0 0 9px #d8884a34}
+.lamp-cell[data-lit=true] .lamp-aura{opacity:1}
+.lamp-cell[data-lit=true] .lantern-glass{fill:#f9aa66b3}
+.lamp-cell[data-lit=true] .lantern-frame{stroke:#ffdda7}
+.lamp-cell[data-lit=true] .lantern-flame{fill:#fff6d4;filter:drop-shadow(0 0 5px #ffe3aa) drop-shadow(0 0 8px #ffa35c)}
+.lamp-cell[data-lit=true] .lantern{filter:drop-shadow(0 0 5px #ffb36d88);transform:translateY(-1px)}
+.lamp-cell[data-lit=true] .lamp-indicator{background:#ffe1ad;box-shadow:0 0 6px #ffd186}
+.lamp-cell[data-hint=true]{outline:2px dashed #dbfa65;outline-offset:2px}
+.lamp-result{display:grid;gap:6px;margin:auto 0 8px;min-height:0;text-align:right}
+.lamp-readout{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:1.23rem}
+.lamp-readout .game-label{flex-shrink:0}
+.lamp-readout [data-lamp-text]{font:650 .73rem/1.2 var(--font-sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.lamp-dots{display:flex;gap:3px;height:7px}
+.lamp-dots :global(i){flex:1;height:7px;border-radius:3px;background:color-mix(in srgb,var(--line-strong) 75%,var(--bg));display:block}
+.lamp-dots :global(i[data-on=true]){background:linear-gradient(90deg,#e98c60,#ffd4a0);box-shadow:0 0 6px #ffaa8540}
+.lamp-actions{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px;min-height:49px}
+.puzzle-new{min-height:42px;padding-inline:13px}
+.puzzle-hint{min-height:42px;padding-inline:13px;border:1px solid var(--line-strong);border-radius:30px;background:transparent;color:var(--ink)}
+.puzzle-hint:not(:disabled):hover{border-color:#ffaa85;background:color-mix(in srgb,#ffaa85 10%,var(--surface))}
+.puzzle-hint:disabled{opacity:.5;cursor:default}
+.lamps[data-solved=true] .lamp-readout [data-lamp-text]{color:var(--accent);font-weight:750}
+.lamps[data-solved=true] .lamp-board{border-color:#ffcf99;box-shadow:inset 0 2px 6px #06040e80,0 0 16px #ffaa8555}
+@media (prefers-reduced-motion:reduce){.spark-cell,.firefly,.lamp-cell,.lantern,.lantern-frame,.lantern-glass,.lantern-flame,.lamp-aura{transition:none}.spark-cell[data-hit=true]{animation:none}}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 @media(max-width:690px){.cabinet{grid-template-columns:1fr}.cab-card{min-height:0}}
 </style>
