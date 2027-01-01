@@ -31,16 +31,6 @@ export interface LibraryImage {
 const storyEntries = imageLibrary.storyImages as StoryImageEntry[];
 const pageEntries = imageLibrary.pageImages as PageImageEntry[];
 const allEntries = [...storyEntries, ...pageEntries];
-const categoryFallbacks: Record<string, string> = {
-  web: "developer-tools",
-  media: "community",
-  culture: "community",
-  life: "community",
-  places: "community",
-  food: "community",
-  ideas: "community"
-};
-
 function hash(value: string) {
   let result = 2166136261;
   for (let index = 0; index < value.length; index += 1) {
@@ -107,13 +97,7 @@ export function getArticleHeroImage(article: ArticleEntry) {
   const exactCategoryPool = storyEntries.filter(
     (entry) => entry.category === article.data.category
   );
-  const fallbackCategory = categoryFallbacks[article.data.category];
-  const categoryPool = exactCategoryPool.length > 0
-    ? exactCategoryPool
-    : fallbackCategory
-      ? storyEntries.filter((entry) => entry.category === fallbackCategory)
-      : [];
-  const pool = categoryPool.length > 0 ? categoryPool : storyEntries;
+  const pool = exactCategoryPool.length > 0 ? exactCategoryPool : storyEntries;
   const orderedPool = [...pool].sort(
     (first, second) => hash(first.id) - hash(second.id)
   );
