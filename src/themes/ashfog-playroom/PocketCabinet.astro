@@ -44,9 +44,9 @@ const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.t
    <div class="cab-top"><span class="cab-badge" aria-hidden="true">▦</span><span>{zh?"九格谜题":"NINE-TILE PUZZLE"}</span></div>
    <h3>{zh?"雾灯阵":"Fog lights"}</h3><p>{zh?"点一盏会一起翻转它和上下左右的灯。让九盏全亮。":"Tap a lamp to flip it and its neighbors above, below, left and right. Light all nine."}</p>
    <div class="lamp-board" aria-label={zh?"九盏雾灯":"Nine fog lamps"}>
-     {Array.from({length:9},(_,i)=><button class="lamp-cell" type="button" data-lamp={i} aria-pressed="false" aria-label={zh?`灯 ${i+1}`:`Lamp ${i+1}`} disabled><span aria-hidden="true">◈</span></button>)}
+     {Array.from({length:9},(_,i)=><button class="lamp-cell" type="button" data-lamp={i} aria-pressed="false" aria-label={zh?`灯 ${i+1}`:`Lamp ${i+1}`} disabled><span class="lamp-bulb" aria-hidden="true"></span></button>)}
    </div>
-   <div class="result lamp-result" role="status" data-lamp-score></div>
+   <div class="result lamp-result" role="status" data-lamp-score><span class="lamp-dots" data-lamp-dots aria-hidden="true"></span><span data-lamp-text></span></div>
    <div class="lamp-actions"><button class="cab-action puzzle-new" type="button" data-lamp-new disabled>{zh?"换一关":"New puzzle"}</button><button class="puzzle-hint" type="button" data-lamp-hint disabled>{zh?"给个提示":"Hint"}</button></div>
   </article>
  </div>
@@ -88,13 +88,18 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
       const lit=active&&i===target;
       c.disabled=!active;
       c.dataset.lit=String(lit);
+      c.dataset.preview=String(!active&&i===4);
       c.setAttribute("aria-label",zh?(lit?`捕捉萤火，格子 ${i+1}`:`空格 ${i+1}`):(lit?`Catch firefly, tile ${i+1}`:`Empty tile ${i+1}`));
     });
   };
   const drawClock=(milliseconds:number)=>{
     const seconds=Math.ceil(Math.max(0,milliseconds)/100)/10;
     if(clock) { clock.textContent=`${seconds.toFixed(1)} s`; clock.dataset.urgent=String(active&&seconds<=3); }
-    if(meter) meter.value=Math.min(seconds,15);
+    if(meter) {
+      meter.value=Math.min(seconds,15);
+      meter.dataset.warm=String(active&&seconds<=7&&seconds>3);
+      meter.dataset.urgent=String(active&&seconds<=3);
+    }
   };
   const finish=()=>{
     if(!active)return;
@@ -117,6 +122,9 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
     if(performance.now()>=deadline){finish();return;}
     if(i!==target){
       deadline-=1000;tick();
+      const missed=cells[i];
+      missed.dataset.miss="true";
+      window.setTimeout(()=>{delete missed.dataset.miss;},320);
       if(active && status)status.textContent=zh?"点错，扣 1 秒。":"Miss. One second lost.";
       return;
     }
@@ -178,8 +186,19 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
       });
       hint.disabled=solved;
       if(lampStatus){
-        lampStatus.textContent=solved?(zh?`九盏全亮！用了 ${turns} 步。`:`All nine lit in ${turns} moves!`):
-          (zh?`${bitCount(board)}/9 亮 · ${turns} 步${tip>=0?` · 试试第 ${tip+1} 盏`:""}`:`${bitCount(board)}/9 lit · ${turns} moves${tip>=0?` · Try lamp ${tip+1}`:""}`);
+        const litCount=bitCount(board);
+        const label=solved?(zh?`九盏全亮！用了 ${turns} 步。`:`All nine lit in ${turns} moves!`):
+          (zh?`${litCount}/9 亮 · ${turns} 步${tip>=0?` · 试试第 ${tip+1} 盏`:""}`:`${litCount}/9 lit · ${turns} moves${tip>=0?` · Try lamp ${tip+1}`:""}`);
+        const text=lampStatus.querySelector("[data-lamp-text]");
+        const dots=lampStatus.querySelector("[data-lamp-dots]");
+        if(text) text.textContent=label;
+        if(dots){
+          dots.replaceChildren(...Array.from({length:9},(_,n)=>{
+            const dot=document.createElement("i");
+            dot.dataset.on=String(n<litCount);
+            return dot;
+          }));
+        }
       }
     };
     const deals=outcomes.filter((outcome,combo)=>outcome!==0 && bitCount(combo)===3);
@@ -223,12 +242,36 @@ button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;
 .picked-story:hover .picked-cover{filter:brightness(1.12)}
 .lamp-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;width:min(100%,240px);margin:auto auto 0}
 .lamp-result{text-align:center}.lamp-actions{justify-content:center;margin-bottom:auto}
-.lamp-cell{min-height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--faint);font-size:1.2rem}
-.lamp-cell[data-lit=true]{background:#ffaa85;color:#241525;box-shadow:0 0 10px #ffaa8555;border-color:#ffaa85}.lamp-cell[data-hint=true]{outline:2px dashed var(--accent);outline-offset:2px}.lamp-cell:disabled{cursor:default}
+.lamp-cell{min-height:48px;padding:0;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--line-strong) 80%,#ffaa85);border-radius:12px;background:color-mix(in srgb,var(--bg) 88%,#3a2430);box-shadow:inset 0 1px 0 #ffffff10;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.lamp-bulb{width:14px;height:18px;border-radius:50% 50% 46% 46%;border:1.5px solid color-mix(in srgb,var(--faint) 70%,transparent);background:transparent;position:relative;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.lamp-bulb::after{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--faint) 55%,transparent)}
+.lamp-cell[data-lit=true]{background:radial-gradient(circle at 50% 42%,#ffd2bc 0 18%,#ffaa85 46%,#c56a4a 100%);border-color:#ffc2a6;box-shadow:0 0 16px #ffaa8570,inset 0 1px 0 #fff6}
+.lamp-cell[data-lit=true] .lamp-bulb{background:#fff4ea;border-color:#fff4ea;box-shadow:0 0 10px #fff1df,0 0 18px #ffb089;transform:translateY(-1px)}
+.lamp-cell[data-lit=true] .lamp-bulb::after{background:#ffe1cf}
+.lamp-cell[data-hint=true]{outline:2px dashed var(--accent);outline-offset:2px}.lamp-cell:disabled{cursor:default}
+.lamp-result{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lamp-dots{display:flex;gap:5px;justify-content:center}
+.lamp-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--faint) 45%,transparent);display:block}
+.lamp-dots i[data-on=true]{background:#ffaa85;box-shadow:0 0 6px #ffaa8599}
 .lamp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.puzzle-new{min-height:42px;padding-inline:12px}.puzzle-hint{min-height:42px;padding-inline:8px;border:1px solid var(--line-strong);border-radius:30px;background:transparent;color:var(--ink)}.puzzle-hint:disabled{opacity:.5;cursor:default}
 .lamps[data-solved=true] .lamp-result{color:var(--accent);font-weight:750}
-.spark-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:4px}.spark-cell{min-height:46px;padding:0;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--muted)}.spark-cell span{visibility:hidden}.spark-cell[data-lit=true]{background:var(--tile);color:#1b1429;box-shadow:0 0 12px #b399fc78}.spark-cell[data-lit=true] span{visibility:visible}.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.spark-clock{display:flex;align-items:center;gap:8px;margin:0 0 8px}.spark-clock span{font:750 .85rem/1.25 var(--play-mono);min-width:6ch;font-variant-numeric:tabular-nums}.spark-clock span[data-urgent="true"]{color:var(--play-coral,var(--accent))}.spark-clock progress{flex:1;min-width:44px;height:7px;accent-color:var(--accent)}.spark-cell:disabled{cursor:default;opacity:.6}.spark-start{min-height:42px;padding-inline:11px;flex-shrink:0;margin-top:3px}.spark-footer .result{font-variant-numeric:tabular-nums}
+.spark-board{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:6px}
+.spark-cell{min-height:48px;padding:0;border:1px solid var(--line-strong);border-radius:12px;background:color-mix(in srgb,var(--bg) 86%,#2c2344);color:var(--muted);box-shadow:inset 0 1px 0 #ffffff10;transition:background .16s ease,box-shadow .16s ease,border-color .16s ease}
+.spark-cell span{visibility:visible;opacity:0;display:inline-block;font-size:1.05rem;line-height:1;transition:opacity .16s ease,transform .16s ease}
+.spark-cell[data-preview=true] span{opacity:.9;color:#6d8f12;text-shadow:0 0 8px #dbfa6588}
+:global(html[data-theme="dark"]) .spark-cell[data-preview=true] span{color:#dbfa65}
+.spark-cell[data-lit=true]{background:radial-gradient(circle at 50% 48%,#f7ffe8 0 7%,#dbfa65 18%,transparent 46%),color-mix(in srgb,var(--bg) 70%,#243018);border-color:#dbfa65;box-shadow:0 0 18px #dbfa6666,inset 0 0 12px #dbfa6633}
+.spark-cell[data-lit=true] span{opacity:1;color:#f8ffe9;text-shadow:0 0 6px #fff,0 0 14px #dbfa65;transform:scale(1.15)}
+.spark-cell[data-miss=true]{background:#5a2432;border-color:#c46b78;box-shadow:inset 0 0 0 1px #c46b78}
+.spark-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.spark-clock{display:flex;align-items:center;gap:8px;margin:0 0 8px}.spark-clock span{font:750 .85rem/1.25 var(--play-mono);min-width:6ch;font-variant-numeric:tabular-nums}.spark-clock span[data-urgent="true"]{color:var(--play-coral,var(--accent))}
+.spark-clock progress{flex:1;min-width:44px;height:7px;accent-color:#dbfa65}
+.spark-clock progress[data-warm="true"]{accent-color:#f0c36a}
+.spark-clock progress[data-urgent="true"]{accent-color:#ff8d78}
+.spark-cell:disabled{cursor:default}
+.spark-cell:disabled:not([data-preview=true]){opacity:.78}
+.spark-start{min-height:42px;padding-inline:11px;flex-shrink:0;margin-top:3px}.spark-footer .result{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.spark-cell,.spark-cell span,.lamp-cell,.lamp-bulb{transition:none}}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 @media(max-width:690px){.cabinet{grid-template-columns:1fr}.cab-card{min-height:0}}
 </style>
