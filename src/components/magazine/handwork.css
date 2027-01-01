@@ -1,0 +1,90 @@
+
+.hw {
+  --hw-bg: #fff8e9;
+  --hw-panel: #f3e6cf;
+  --hw-ink: #30203e;
+  --hw-muted: #5d4966;
+  --hw-border: #b99dbb;
+  --hw-stage: #39254d;
+  --hw-accent: #8d3d24;
+  --hw-good: #e4f2b1;
+  margin: 1.8em auto;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--hw-bg);
+  color: var(--hw-ink);
+  font: 500 .95rem/1.5 var(--font-sans);
+  box-shadow: 0 5px 0 #39254d18;
+}
+:root[data-theme="dark"] .hw {
+  --hw-bg: #2a1e38;
+  --hw-panel: #362646;
+  --hw-ink: #fff3dc;
+  --hw-muted: #dfd0e7;
+  --hw-border: #8d719e;
+  --hw-stage: #352044;
+  --hw-accent: #ffb184;
+  --hw-good: #3b452d;
+}
+.hw [hidden] { display: none !important; }
+.hw .hw-head { padding: 22px clamp(14px, 4cqi, 30px) 20px; }
+.hw .hw-kicker {
+  display: flex; align-items: center; gap: 9px;
+  color: var(--hw-accent);
+  font: 700 .74rem/1.4 var(--play-mono);
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.hw .hw-kicker::before { content: ""; width: 8px; height: 8px; background: currentColor; transform: rotate(45deg); }
+.hw .hw-kicker span { margin-left: auto; color: var(--hw-muted); letter-spacing: .04em; }
+.hw .hw-title { display:block; margin-top: 10px; color:var(--hw-ink); font:750 clamp(1.25rem,4cqi,1.7rem)/1.25 var(--font-sans); letter-spacing:-.025em; }
+.hw .hw-intro { margin: 9px 0 0; color:var(--hw-muted); font:400 1rem/1.6 var(--font-serif); }
+.hw .hw-stage {
+  position:relative; padding: 28px clamp(10px,4cqi,30px);
+  background-color: var(--hw-stage);
+  background-image:
+    radial-gradient(ellipse at 15% 0%, #a45c9b55, transparent 55%),
+    radial-gradient(circle at 20% 30%, #ffffff0c 0 1px, transparent 1.5px),
+    radial-gradient(circle at 70% 70%, #00000012 0 1px, transparent 1.5px);
+  background-size: auto, 7px 7px, 11px 11px;
+  color:#fff5df;
+  border-block:1px solid #39254d;
+}
+.hw .hw-body { padding: 18px clamp(12px,4cqi,30px) 22px; }
+.hw button { font-family:var(--font-sans); touch-action:manipulation; }
+.hw button:enabled { cursor:pointer; }
+.hw :focus-visible { outline:3px solid #6d2c9c; outline-offset:3px; }
+.hw .hw-stage :focus-visible { outline-color:#efffae; outline-offset:-3px; }
+:root[data-theme="dark"] .hw :focus-visible { outline-color:#dbfa65; }
+.hw .hw-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.hw .hw-btn {
+  appearance:none; min-height:44px; padding:8px 15px; border-radius:999px;
+  border:1px solid var(--hw-border); background:transparent; color:var(--hw-ink);
+  font:650 .86rem/1.3 var(--font-sans); transition:background .18s,transform .18s,box-shadow .18s;
+}
+.hw .hw-btn[aria-pressed="true"] { background:#dbfa65; border-color:#dbfa65; color:#2b1b38; box-shadow:0 2px 0 #8b9b3c; }
+.hw .hw-btn[aria-disabled="true"] { opacity:.48; cursor:default; }
+.hw .hw-btn:enabled:active { transform:translateY(1px); }
+@media(hover:hover) {
+ .hw .hw-btn:enabled:hover { background:var(--hw-panel); }
+ .hw .hw-btn[aria-pressed="true"]:hover { background:#e5ff91; }
+}
+.hw .hw-tools { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+.hw .hw-status { margin:14px 0 0; padding:12px 14px; border-radius:12px; background:var(--hw-panel); color:var(--hw-ink); font-size:.9rem; line-height:1.55; overflow-wrap:anywhere; }
+.hw .hw-status[data-done] { background:var(--hw-good); }
+.hw .hw-guide { margin:12px 0 0; color:var(--hw-muted); font-size:.83rem; line-height:1.6; }
+.hw .hw-notes { margin-top:14px; border-top:1px dashed var(--hw-border); padding-top:12px; color:var(--hw-muted); font-size:.88rem; }
+.hw .hw-notes summary { cursor:pointer; min-height:32px; padding:4px 0; color:var(--hw-ink); font-weight:650; }
+.hw .hw-notes ul, .hw .hw-notes ol { margin:10px 0 0; padding-left:1.25em; }
+.hw .hw-notes li + li { margin-top:8px; }
+.hw .hw-notes strong { color:var(--hw-ink); }
+@container(max-width:480px) {
+ .hw .hw-tools { margin-left:0; }
+ .hw .hw-btn { padding:7px 12px; }
+}
+@media print {
+ .hw { background:white; color:black; box-shadow:none; break-inside:avoid; }
+ .hw .hw-controls { display:none; }
+ .hw .hw-stage { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}

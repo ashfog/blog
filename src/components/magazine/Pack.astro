@@ -1,0 +1,246 @@
+---
+import type { Interaction } from "../../lib/magazine";
+import PackIcon from "./PackIcon.astro";
+import "./handwork.css";
+interface Props { block: Extract<Interaction,{type:"pack"}>; isZh:boolean }
+const {block,isZh:zh}=Astro.props;
+const names=new Map(block.items.map(item=>[item.id,item.label]));
+---
+<figure class="hw pack" data-pack data-locale={zh?"zh":"en"} aria-labelledby={`pack-${block.id}-title`}>
+  <figcaption class="hw-head">
+    <div class="hw-kicker" data-pagefind-ignore>{zh?"打包篮":"Packing basket"}<span>{block.capacity} {zh?"格":"spaces"}</span></div>
+    <strong class="hw-title" id={`pack-${block.id}-title`}>{block.title}</strong>
+    <p class="hw-intro">{block.text}</p>
+  </figcaption>
+  <div class="hw-stage" data-pagefind-ignore>
+    <div class="basket-wrap">
+      <div class="handle" aria-hidden="true"></div>
+      <div class="basket">
+        <div class="contents" data-contents>
+          <div class="empty" data-empty>
+            <svg viewBox="0 0 70 45" width="70" height="45" aria-hidden="true"><path d="M8 32 Q30 3 60 12 Q52 39 8 32Z" fill="#c9df78"/><path d="M10 34 L49 16" stroke="#59603a" stroke-width="2"/></svg>
+            <span>{zh?"篮子还空着，从下面挑几样东西吧。":"The basket is empty. Choose a few things below."}</span>
+          </div>
+          {block.items.map((item,i)=><div class="packed" hidden data-packed={item.id} style={`--size:${item.size};--tilt:${i%2===0?-4:4}deg`}>
+            <div class="packed-art"><PackIcon icon={item.icon}/></div>
+            <span>{item.label}</span>
+            
+          </div>)}
+        </div>
+        <div class="rim" aria-hidden="true"></div>
+        <div class="front" aria-hidden="true"><span class="badge">✦</span></div>
+      </div>
+    </div>
+    <div class="capacity">
+      <div class="capacity-label"><strong>{zh?"已用空间":"Space used"}</strong><span data-count>0 / {block.capacity}</span></div>
+      <div class="slots" style={`--capacity:${block.capacity}`} aria-hidden="true">
+        {Array.from({length:block.capacity},()=> <i data-slot></i>)}
+      </div>
+    </div>
+  </div>
+  <div class="hw-body">
+    <div class="shelf" data-pagefind-ignore>
+      {block.items.map(item=><button type="button" class="item" data-item={item.id} aria-pressed="false" disabled>
+        <span class="item-art"><PackIcon icon={item.icon}/></span>
+        <span class="item-copy"><strong>{item.label}</strong><small>{item.size} {zh?"格空间":item.size===1?"space":"spaces"}</small></span>
+        <span class="item-mark" aria-hidden="true"><span class="plus">+</span><span class="check">✓</span></span>
+      </button>)}
+    </div>
+    <p class="hw-status" role="status" data-status data-pagefind-ignore>{zh?`还可以放 ${block.capacity} 格。点选物品放入篮子。`:`${block.capacity} spaces available. Choose an item to put it in the basket.`}</p>
+    <div class="pairs">
+      <div class="pairs-title">{zh?"放在一起，能做些什么":"What your combination makes possible"}</div>
+      <ul>
+        {block.pairs.map((pair,i)=><li data-pair={i}>
+          <span class="pair-mark" aria-hidden="true">{i+1}</span>
+          <div>
+            <strong>{pair.title}</strong>
+            <span class="requires">{pair.requires.map(id=>names.get(id)).join(" + ")}</span>
+            <p>{pair.text}</p>
+          </div>
+          <span class="pair-state" data-pagefind-ignore>{zh?"未凑齐":"Not yet"}</span>
+        </li>)}
+      </ul>
+    </div>
+    <div class="hw-controls actions" hidden data-controls data-pagefind-ignore>
+      <button class="hw-btn" type="button" data-undo aria-disabled="true">{zh?"撤销":"Undo"}</button>
+      <button class="hw-btn" type="button" data-reset aria-disabled="true">{zh?"清空重装":"Empty and reset"}</button>
+    </div>
+    <details class="hw-notes" open data-notes>
+      <summary>{zh?"阅读每样物品的说明":"Read about each item"}</summary>
+      <ul>{block.items.map(item=><li><strong>{item.label}</strong>{zh?"：":": "}{item.text}</li>)}</ul>
+    </details>
+  </div>
+  <script type="application/json" data-config set:html={JSON.stringify(block).replace(/</g,"\\u003c")}></script>
+</figure>
+
+<script>
+import { togglePack, packUsed } from "./handwork.mjs";
+import { same } from "./handwork-client";
+
+for(const root of document.querySelectorAll<HTMLElement>("[data-pack]")) {
+  const block=JSON.parse(root.querySelector("[data-config]")!.textContent!);
+  const zh=root.dataset.locale==="zh";
+  let selected:string[]=[];
+  const history:string[][]=[];
+  const colors=["#ff9e65","#dbfa65","#c5a8f2","#fff0ce","#f3bd82","#a9c9ba","#e9a7bd","#d9c58d","#b9b1ec"];
+  const status=root.querySelector<HTMLElement>("[data-status]")!;
+  function render(message:string,warning=false) {
+    const used=packUsed(block.items,selected);
+    root.querySelector<HTMLElement>("[data-empty]")!.hidden=selected.length>0;
+    const filled:string[]=[];
+    for(const [i,item] of block.items.entries()) {
+      const on=selected.includes(item.id);
+      root.querySelector<HTMLElement>(`[data-packed="${item.id}"]`)!.hidden=!on;
+      root.querySelector<HTMLButtonElement>(`[data-item="${item.id}"]`)!.setAttribute("aria-pressed",String(on));
+    }
+    for(const id of selected) {
+      const i=block.items.findIndex((item:{id:string})=>item.id===id);
+      for(let n=0;n<block.items[i].size;n++)filled.push(colors[i]);
+    }
+    root.querySelectorAll<HTMLElement>("[data-slot]").forEach((slot,i)=>{
+      slot.style.background=filled[i]??"";
+      slot.toggleAttribute("data-filled",!!filled[i]);
+    });
+    root.querySelector("[data-count]")!.textContent=`${used} / ${block.capacity}`;
+    let pairs=0;
+    block.pairs.forEach((pair:{requires:string[]},i:number)=>{
+      const on=pair.requires.every(id=>selected.includes(id));
+      if(on)pairs++;
+      const el=root.querySelector<HTMLElement>(`[data-pair="${i}"]`)!;
+      el.toggleAttribute("data-on",on);
+      el.querySelector(".pair-state")!.textContent=on?(zh?"已凑齐":"Ready"):(zh?"未凑齐":"Not yet");
+      el.querySelector(".pair-mark")!.textContent=on?"✓":String(i+1);
+    });
+    const remaining=block.capacity-used;
+    status.textContent=message+" "+(zh?`剩余 ${remaining} 格，已凑齐 ${pairs} 种组合。`:`${remaining} ${remaining===1?"space":"spaces"} left; ${pairs} of ${block.pairs.length} combinations ready.`);
+    status.toggleAttribute("data-warning",warning);
+    status.toggleAttribute("data-done",!warning&&pairs>0);
+    root.querySelector("[data-undo]")!.setAttribute("aria-disabled",String(!history.length));
+    root.querySelector("[data-reset]")!.setAttribute("aria-disabled",String(!selected.length));
+  }
+  root.querySelectorAll<HTMLButtonElement>("[data-item]").forEach(btn=>{
+    btn.disabled=false;
+    btn.addEventListener("click",()=>{
+      const id=btn.dataset.item!;
+      const item=block.items.find((x:{id:string})=>x.id===id);
+      const removing=selected.includes(id);
+      const result=togglePack(block.items,block.capacity,selected,id);
+      if(!result.ok) {
+        render(zh
+          ? `放不下「${item.label}」，还差 ${result.missing} 格。先取出一样东西，篮子里的物品没有改变。`
+          : `${item.label} won't fit: you need ${result.missing} more ${result.missing===1?"space":"spaces"}. Take something out first; the basket hasn't changed.`,true);
+        return;
+      }
+      history.push(selected.slice());
+      selected=result.selected;
+      render(zh?(removing?`已取出「${item.label}」。`:`已放入「${item.label}」。${item.text}`)
+        :(removing?`Removed: ${item.label}.`:`Added: ${item.label}. ${item.text}`));
+    });
+  });
+  root.querySelector("[data-undo]")!.addEventListener("click",()=>{
+    const prev=history.pop();
+    if(prev){selected=prev;render(zh?"已撤销上一次改动。":"The last change has been undone.");}
+  });
+  root.querySelector("[data-reset]")!.addEventListener("click",()=>{
+    if(!selected.length||same(selected,[]))return;
+    history.push(selected.slice());selected=[];
+    render(zh?"篮子已清空，可以撤销。":"The basket is empty. You can undo this.");
+  });
+  root.querySelector<HTMLElement>("[data-controls]")!.hidden=false;
+  root.querySelector<HTMLDetailsElement>("[data-notes]")!.open=false;
+}
+</script>
+
+<style>
+ .pack :global(.hw-stage) {padding-bottom:20px;}
+ .basket-wrap {position:relative;max-width:610px;margin:0 auto;padding-top:57px;}
+ .handle {
+   position:absolute;top:0;left:23%;width:54%;height:145px;border:15px solid #ca8d50;
+   border-bottom:0;border-radius:50% 50% 0 0;
+   background:transparent;
+   box-shadow:inset 0 3px 0 #f0c17e,0 -2px 0 #74472f,0 0 0 2px #74472f;
+ }
+ .handle::after {content:"";position:absolute;inset:-12px;border:9px dashed #a76b3c;border-bottom:0;border-radius:50% 50% 0 0;opacity:.65;}
+ .basket {position:relative;isolation:isolate;}
+ 
+ .contents {
+   position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;
+   gap:8px 6px;min-height:198px;margin:0 4px;padding:28px 18px 18px;
+   border-radius:48% 48% 8% 8% / 32px 32px 8px 8px;
+   background:
+     repeating-linear-gradient(45deg,#ffffff08 0 8px,transparent 8px 16px),
+     repeating-linear-gradient(-45deg,#00000010 0 8px,transparent 8px 16px),
+     linear-gradient(#3d2947,#684454);
+   border:8px solid #ddaa70;
+   box-shadow:0 -2px 0 #785033,inset 0 5px 12px #21142c66;
+ }
+ .empty {align-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#f4e3ef;font-size:.9rem;}
+ .packed {display:flex;flex-direction:column;align-items:center;text-align:center;flex:1 1 90px;max-width:140px;min-width:64px;animation:drop .3s ease-out both;}
+ .packed-art {width:94px;height:94px;transform:rotate(var(--tilt));filter:drop-shadow(0 4px 2px #21132bb0);}
+ .packed>span:not(.packed-art) {font-size:.76rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere;color:#fff5df;}
+ .packed small {font:500 .65rem/1.3 var(--play-mono);color:#e7d3df;margin-top:2px;}
+ .rim {position:relative;z-index:2;height:18px;margin: -5px -4px 0;border:2px solid #70472f;border-radius:12px;background:repeating-linear-gradient(90deg,#f0c68c 0 13px,#dba463 13px 26px);box-shadow:0 3px 0 #8c5735;}
+ .front {
+   position:relative;z-index:2;height:65px;margin-inline:5px;border:2px solid #70472f;border-top:0;
+   border-radius:0 0 38px 38px / 0 0 25px 25px;
+   background:
+    repeating-linear-gradient(90deg,transparent 0 22px,#8b522e66 22px 25px,#f1bc7855 25px 28px,transparent 28px 32px),
+    repeating-linear-gradient(0deg,#b87943 0 3px,#dca064 3px 12px,#c88b4e 12px 16px);
+   display:grid;place-items:center;
+ }
+ .badge {display:grid;place-items:center;width:38px;height:32px;border-radius:8px;background:#f8e6bd;color:#754735;box-shadow:0 1px 3px #603b2a;font-size:19px;}
+ .capacity {max-width:610px;margin:20px auto 0;}
+ .capacity-label {display:flex;justify-content:space-between;margin-bottom:8px;font-size:.8rem;color:#fff5df;}
+ .capacity-label [data-count] {font-family:var(--play-mono);}
+ .slots {display:grid;grid-template-columns:repeat(var(--capacity),minmax(0,1fr));gap:4px;}
+ .slots i {height:12px;border:1px solid #bda4ca;border-radius:4px;background:#ffffff0a;transition:background .2s;}
+ .slots i[data-filled] {border-color:transparent;}
+ .shelf {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+ .item {
+   appearance:none;display:flex;align-items:center;gap:7px;min-width:0;min-height:70px;padding:7px;
+   text-align:left;border:1px solid var(--hw-border);border-radius:13px;
+   background:transparent;color:var(--hw-ink);transition:background .18s,border-color .18s;
+ }
+ .item-art {display:block;flex:0 0 43px;width:43px;height:46px;}
+ .item-copy {display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25;}
+ .item-copy strong {font-size:.82rem;font-weight:700;overflow-wrap:anywhere;}
+ .item-copy small {margin-top:4px;color:var(--hw-muted);font-size:.7rem;}
+ .item-mark {display:grid;place-items:center;flex:0 0 21px;width:21px;height:21px;border:1px solid var(--hw-border);border-radius:50%;font-size:.85rem;line-height:1;}
+ .check {display:none;}
+ .item[aria-pressed="true"] {background:var(--hw-panel);border-color:var(--hw-accent);box-shadow:inset 0 0 0 1px var(--hw-accent);}
+ .item[aria-pressed="true"] .item-mark {background:#dbfa65;border-color:#dbfa65;color:#30203e;}
+ .item[aria-pressed="true"] .plus {display:none;}
+ .item[aria-pressed="true"] .check {display:block;}
+ @media(hover:hover){.item:enabled:hover{background:var(--hw-panel);}}
+ .pairs {margin-top:21px;}
+ .pairs-title {font-weight:750;font-size:1rem;margin-bottom:10px;}
+ .pairs ul {list-style:none;padding:0;margin:0;display:grid;gap:7px;}
+ .pairs li {display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px dashed var(--hw-border);border-radius:12px;transition:background .2s;}
+ .pairs li>div {flex:1;min-width:0;}
+ .pairs strong {display:block;font-size:.88rem;line-height:1.4;}
+ .requires {display:block;color:var(--hw-muted);font-size:.74rem;margin-top:2px;}
+ .pairs p {margin:5px 0 0;color:var(--hw-muted);font-size:.8rem;line-height:1.5;}
+ .pair-mark {display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:var(--hw-panel);font:700 .73rem var(--play-mono);}
+ .pair-state {flex:0 0 auto;font-size:.7rem;color:var(--hw-muted);padding-top:3px;}
+ .pairs li[data-on] {background:var(--hw-good);border-style:solid;border-color:#9eaf55;}
+ .pairs li[data-on] .pair-mark {background:#dbfa65;color:#30203e;border:1px solid #8c9e42;}
+ .pairs li[data-on] .pair-state {color:var(--hw-ink);font-weight:700;}
+ .hw-status[data-warning] {background:#f8d8c5;color:#612b1d;}
+ :global(:root[data-theme="dark"]) .hw-status[data-warning] {background:#64342f;color:#ffe4d2;}
+ .actions {margin-top:15px;}
+ @keyframes drop {from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+ @container(max-width:620px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr));}}
+ @container(max-width:380px){
+   .shelf{grid-template-columns:minmax(0,1fr);}
+   .item{min-height:52px;padding:3px 10px;}
+   .item-art{flex-basis:38px;width:38px;height:40px;}
+   .item-copy{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;}
+   .item-copy small{margin:0;flex-shrink:0;}
+   .packed{flex:0 0 28%;min-width:0;max-width:30%;}
+   .packed-art{width:62px;height:62px;}
+   .packed>span:not(.packed-art){font-size:.65rem;overflow-wrap:normal;hyphens:auto;}
+   .contents{padding-inline:6px;}
+   .pairs li{display:grid;grid-template-columns:25px minmax(0,1fr);gap:5px 9px;}
+   .pair-state{grid-column:2;padding:0;}
+ }
+</style>

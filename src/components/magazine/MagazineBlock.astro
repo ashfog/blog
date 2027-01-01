@@ -11,6 +11,9 @@ import Branch from "./Branch.astro";
 import Fold from "./Fold.astro";
 import Lens from "./Lens.astro";
 import MusicBox from "./MusicBox.astro";
+import Weave from "./Weave.astro";
+import Pack from "./Pack.astro";
+import Channels from "./Channels.astro";
 
 interface Props { block: Interaction; isZh: boolean }
 const { block, isZh } = Astro.props;
@@ -31,6 +34,9 @@ await Promise.all(images.map(image => validateLocalImage(image.src, block.id)));
   {block.type === "branch" && <Branch block={block} isZh={isZh} />}
   {block.type === "fold" && <Fold block={block} isZh={isZh} />}
   {block.type === "lens" && <Lens block={block} isZh={isZh} />}
+  {block.type === "weave" && <Weave block={block} isZh={isZh} />}
+  {block.type === "pack" && <Pack block={block} isZh={isZh} />}
+  {block.type === "channels" && <Channels block={block} isZh={isZh} />}
   {block.type === "music" && <MusicBox block={block} isZh={isZh} />}
 </div>
 <style>

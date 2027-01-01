@@ -1,0 +1,84 @@
+---
+interface Props { icon: string }
+const { icon } = Astro.props;
+---
+<svg class="pack-icon" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+  <ellipse cx="40" cy="69" rx="25" ry="5" fill="#24152f" opacity=".18"/>
+  {icon === "mandarin" && <>
+    <circle cx="28" cy="46" r="20" fill="#ee7d35" stroke="#793e32" stroke-width="2"/>
+    <circle cx="51" cy="43" r="22" fill="#ff9d45" stroke="#793e32" stroke-width="2"/>
+    <path d="M39 23 Q40 13 45 12" fill="none" stroke="#48352d" stroke-width="3" stroke-linecap="round"/>
+    <path d="M44 22 Q56 7 66 16 Q59 29 44 25Z" fill="#c8df70" stroke="#4e4930" stroke-width="2"/>
+    <path d="M38 39 Q40 33 45 32 M17 45 Q17 36 23 33" fill="none" stroke="#ffda9c" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#c75e2c"><circle cx="53" cy="43" r="1.3"/><circle cx="60" cy="51" r="1.3"/><circle cx="47" cy="54" r="1.3"/><circle cx="27" cy="53" r="1.3"/></g>
+  </>}
+  {icon === "sandwich" && <>
+    <path d="M12 47 L34 15 Q40 9 46 16 L68 48 L65 61 Q40 72 13 60Z" fill="#bb7541" stroke="#623b30" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M17 43 L35 19 Q40 15 44 20 L62 44Z" fill="#ffe9bd"/>
+    <path d="M10 46 Q18 39 25 46 Q32 39 39 46 Q47 38 54 45 Q63 38 71 46 L67 54 L13 54Z" fill="#c5dc72" stroke="#505033" stroke-width="1.8"/>
+    <path d="M15 53 Q40 58 66 52 L65 59 Q40 65 15 59Z" fill="#e87849"/>
+    <path d="M17 59 Q40 66 64 59 L62 65 Q39 73 18 64Z" fill="#d99c58"/>
+    <circle cx="38" cy="31" r="1.5" fill="#c99b65"/><circle cx="44" cy="38" r="1.5" fill="#c99b65"/><circle cx="31" cy="39" r="1.5" fill="#c99b65"/>
+  </>}
+  {icon === "thermos" && <>
+    <path d="M52 29 H59 Q70 29 69 41 L67 49 Q65 54 53 53" fill="none" stroke="#553650" stroke-width="5"/>
+    <rect x="24" y="19" width="33" height="49" rx="8" fill="#bca0df" stroke="#4c335c" stroke-width="2"/>
+    <path d="M25 33 H56 V53 H25Z" fill="#fff0ca"/>
+    <rect x="23" y="12" width="35" height="15" rx="4" fill="#f4bd78" stroke="#593b43" stroke-width="2"/>
+    <path d="M30 16 V24 M37 16 V24 M44 16 V24 M51 16 V24" stroke="#b77d51" stroke-width="1.5"/>
+    <path d="M31 33 V61" stroke="#fff8e5" stroke-width="3" opacity=".8"/>
+    <path d="M42 44 Q46 38 50 43 Q46 49 40 47Z" fill="#e7884e"/>
+  </>}
+  {icon === "cups" && <>
+    <path d="M54 30 H61 Q73 30 70 43 Q68 51 54 51" fill="none" stroke="#503652" stroke-width="6"/>
+    <path d="M54 30 H61 Q73 30 70 43 Q68 51 54 51" fill="none" stroke="#ffe8ba" stroke-width="2.5"/>
+    <path d="M12 30 H43 V49 Q42 65 28 66 Q13 65 12 49Z" fill="#f18e57" stroke="#643d3c" stroke-width="2"/>
+    <ellipse cx="27.5" cy="30" rx="15.5" ry="6" fill="#ffe9c2" stroke="#643d3c" stroke-width="2"/>
+    <ellipse cx="27.5" cy="30" rx="10" ry="3" fill="#87503b"/>
+    <path d="M35 42 H59 L56 62 Q54 69 47 69 Q39 68 38 62Z" fill="#fff0ce" stroke="#563e55" stroke-width="2"/>
+    <ellipse cx="47" cy="42" rx="12" ry="4.5" fill="#d8c1e9" stroke="#563e55" stroke-width="2"/>
+    <path d="M43 51 L45 61" stroke="#fffaf0" stroke-width="3"/>
+  </>}
+  {icon === "cloth" && <>
+    <path d="M12 32 L40 15 L69 32 L66 57 L39 71 L12 55Z" fill="#e9c9a5" stroke="#5d4050" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M12 32 L40 48 L69 32 L66 57 L39 71 L12 55Z" fill="#c5db78" stroke="#5d4050" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M12 32 L40 15 L69 32 L39 49Z" fill="#fff0ce" stroke="#5d4050" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M27 23 L54 40 M39 16 L66 32 M20 37 L19 58 M31 44 L30 65 M49 44 L49 65 M60 37 L59 59" fill="none" stroke="#bd795b" stroke-width="2.5" opacity=".7"/>
+    <path d="M13 47 L39 61 L67 46" fill="none" stroke="#fff3d2" stroke-width="3" opacity=".8"/>
+  </>}
+  {icon === "nuts" && <>
+    <path d="M18 27 Q13 18 23 17 L56 16 Q68 18 63 29 L60 66 Q39 73 20 65Z" fill="#d9b58a" stroke="#634333" stroke-width="2"/>
+    <path d="M18 27 Q40 35 64 26 L61 18 Q40 12 20 18Z" fill="#f3d8ad" stroke="#634333" stroke-width="2"/>
+    <path d="M21 35 Q40 40 62 34" fill="none" stroke="#7d4c64" stroke-width="3"/>
+    <ellipse cx="39" cy="52" rx="15" ry="13" fill="#fff0ce"/>
+    <path d="M31 55 Q28 46 36 43 Q43 47 39 56 Q35 61 31 55Z" fill="#b96e3b"/>
+    <path d="M40 57 Q39 48 47 47 Q53 53 47 59 Q43 62 40 57Z" fill="#985333"/>
+  </>}
+  {icon === "cookie" && <>
+    <circle cx="30" cy="35" r="21" fill="#d9924e" stroke="#70432f" stroke-width="2"/>
+    <circle cx="49" cy="47" r="21" fill="#efb66d" stroke="#70432f" stroke-width="2"/>
+    <circle cx="49" cy="47" r="15.5" fill="none" stroke="#ffdaa0" stroke-width="1.5" stroke-dasharray="2 3"/>
+    <g fill="#633c36"><path d="M21 27 l4 -2 2 5 -5 2Z"/><path d="M18 39 l4 0 1 4 -4 1Z"/><path d="M31 20 l4 2 -2 4 -4 -1Z"/><path d="M43 39 l5 -1 1 5 -5 2Z"/><path d="M55 46 l4 2 -2 4 -4 -2Z"/><path d="M40 53 l4 -1 2 4 -5 2Z"/></g>
+  </>}
+  {icon === "container" && <>
+    <path d="M55 23 V16 Q55 10 48 10 H32 Q25 10 25 16 V23" fill="none" stroke="#553b55" stroke-width="4"/>
+    <rect x="13" y="23" width="54" height="43" rx="8" fill="#a88bc9" stroke="#4e365e" stroke-width="2"/>
+    <path d="M13 34 H67 V29 Q67 23 60 23 H20 Q13 23 13 29Z" fill="#e8d4ef" stroke="#4e365e" stroke-width="2"/>
+    <path d="M24 30 V61 M56 30 V61" stroke="#71538f" stroke-width="5"/>
+    <path d="M36 45 H44 M40 41 V53" stroke="#fff0ce" stroke-width="3" stroke-linecap="round"/>
+    <path d="M35 49 Q40 55 45 49" fill="none" stroke="#fff0ce" stroke-width="3"/>
+  </>}
+  {icon === "spoon" && <>
+    <g transform="rotate(-28 40 40)">
+      <ellipse cx="31" cy="23" rx="9" ry="13" fill="#f4d9a6" stroke="#624632" stroke-width="2"/>
+      <path d="M28 34 H34 L35 65 Q31 71 27 65Z" fill="#e6bf87" stroke="#624632" stroke-width="2"/>
+    </g>
+    <g transform="rotate(25 43 42)">
+      <path d="M42 12 V27 Q42 31 45 31 V12 M45 31 V12 M49 12 V27 Q49 34 46 36 L48 65 Q44 70 41 65 L43 36 Q39 33 39 27 V12" fill="#ffedc9" stroke="#624632" stroke-width="1.8" stroke-linejoin="round"/>
+    </g>
+    <path d="M25 48 Q40 53 54 45 L56 54 Q39 62 24 56Z" fill="#c5db78" stroke="#505033" stroke-width="1.5"/>
+  </>}
+</svg>
+<style>
+ .pack-icon {display:block;width:100%;height:100%;overflow:visible;}
+</style>
