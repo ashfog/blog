@@ -9,23 +9,44 @@ const entries=randomEntries.filter(x=>x.title && /^\/articles\/[a-z0-9-]+\/?$/.t
 <section class="pocket" id="pocket-cabinet" data-pocket data-zh={String(zh)} aria-labelledby="pocket-title">
  <header><span class="play-eyebrow">{zh?"不是摆设，可以玩":"THREE THINGS TO FIDDLE WITH"}</span><h2 id="pocket-title">{zh?"口袋玩具柜":"Pocket cabinet"}</h2></header>
  <div class="cabinet">
-  <article class="cab-card random">
-   <div class="cab-top"><span class="cab-badge" aria-hidden="true">↺</span><span>{zh?"碰碰运气":"LUCK OF THE DRAW"}</span></div>
+  <article class="cab-card random" data-roulette>
+   <div class="cab-top"><span class="cab-badge game-badge" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><rect x="7" y="11" width="17" height="23" rx="3" transform="rotate(-13 15 22)" stroke="currentColor" stroke-width="1.8"/><rect x="16" y="7" width="17" height="23" rx="3" transform="rotate(10 24 18)" fill="#dbfa65" stroke="currentColor" stroke-width="1.8"/><path d="m25 11 1.4 4.6 4.6 1.4-4.6 1.4L25 23l-1.4-4.6L19 17l4.6-1.4 1.4-4.6Z" fill="currentColor"/></svg></span><span>{zh?"碰碰运气":"LUCK OF THE DRAW"}</span></div>
    <h3>{zh?"随机传送门":"Story roulette"}</h3><p>{zh?"翻到哪篇算哪篇。不喜欢？再摇一次。":"Get a random story. Not your mood? Roll again."}</p>
-   <button class="cab-action" type="button" data-spin disabled={!entries.length}>{zh?"抽一篇":"Surprise me"}</button>
-   <div class="result" data-pick aria-live="polite">
-     {entries.length ? (
-       <div class="picked-story" aria-hidden="true">
-         <span class="picked-title"></span>
-         <span class="picked-cover picked-placeholder">{zh?"抽一篇，看看封面":"Draw a story to reveal its cover"}</span>
+   <div class="roulette-status">
+     <div class="roulette-readout"><span class="game-label">{zh?"故事抽卡":"STORY DRAW"}</span><span data-draw-status>{entries.length?(zh?"等待抽取":"Ready to draw"):(zh?"书架为空":"Shelf empty")}</span></div>
+     <span class="roulette-track" aria-hidden="true">{Array.from({length:9},()=> <i></i>)}</span>
+   </div>
+   <div class="roulette-board">
+     <span class="roulette-sizer" aria-hidden="true"></span>
+     <div class="result" data-pick aria-live="polite">
+       <div class="picked-story roulette-ready">
+         <span class="picked-title">{entries.length?(zh?"下一篇，会遇见什么？":"What will you discover?"):(zh?"书架还空着。":"The shelf is empty for now.")}</span>
+         <span class="picked-cover picked-placeholder">
+           <svg class="story-deck" viewBox="0 0 140 90" fill="none" aria-hidden="true">
+             <rect x="25" y="19" width="57" height="59" rx="7" transform="rotate(-16 53 49)" fill="#26302e" stroke="#8a935f" stroke-width="1.4"/>
+             <rect x="58" y="19" width="57" height="59" rx="7" transform="rotate(16 87 49)" fill="#313b32" stroke="#99a76a" stroke-width="1.4"/>
+             <rect x="43" y="8" width="54" height="72" rx="7" fill="#202d2c" stroke="#d5ee83" stroke-width="1.5"/>
+             <rect x="49" y="14" width="42" height="60" rx="4" stroke="#849765" stroke-dasharray="2 3"/>
+             <path d="m70 24 4.7 14.3L89 43l-14.3 4.7L70 62l-4.7-14.3L51 43l14.3-4.7L70 24Z" fill="#dbfa65" fill-opacity=".9"/>
+             <path d="m17 20 1.6 4.4L23 26l-4.4 1.6L17 32l-1.6-4.4L11 26l4.4-1.6L17 20Zm107 36 1.6 4.4L130 62l-4.4 1.6L124 68l-1.6-4.4L118 62l4.4-1.6L124 56Z" fill="#dfefaa"/>
+           </svg>
+           <span>{zh?"抽一篇，揭晓封面":"Pick a card to reveal a story"}</span>
+         </span>
        </div>
-     ) : (zh?"书架还空着。":"The shelf is empty for now.")}
+     </div>
+   </div>
+   <div class="roulette-footer">
+     <div class="roulette-stat"><span class="game-label">{zh?"已抽取":"DRAWS"}</span><strong data-draw-count>00</strong></div>
+     <button class="cab-action roulette-spin" type="button" data-spin disabled={!entries.length}>{zh?"抽一篇":"Surprise me"}</button>
    </div>
    {entries.map(e=>(
      <template data-pick-option>
        <a class="picked-story" href={e.href}>
          <span class="picked-title" title={e.title}>{e.title}</span>
-         {e.cover ? <img class="picked-cover" src={e.cover.src} srcset={e.cover.srcset} sizes="200px" width={e.cover.width} height={e.cover.height} alt="" decoding="async" /> : <span class="picked-cover picked-placeholder" aria-hidden="true">✦</span>}
+         <span class="picked-cover picked-revealed">
+           {e.cover ? <img src={e.cover.src} srcset={e.cover.srcset} sizes="(max-width:690px) 250px, 240px" width={e.cover.width} height={e.cover.height} alt="" decoding="async" /> : <span class="picked-placeholder" aria-hidden="true">✦</span>}
+           <span class="story-open">{zh?"阅读":"Read story"} <span aria-hidden="true">↗</span></span>
+         </span>
        </a>
      </template>
    ))}
@@ -87,12 +108,19 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-pocket]")) {
   const put=(k:string,v:string)=>{try{localStorage.setItem("ashfog-pocket-"+k,v); return true}catch{return false}};
   const list=[...root.querySelectorAll<HTMLTemplateElement>("[data-pick-option]")];
   const result=root.querySelector<HTMLElement>("[data-pick]");
-  let previous=-1;
+  const roulette=root.querySelector<HTMLElement>("[data-roulette]");
+  const drawCount=root.querySelector<HTMLElement>("[data-draw-count]");
+  const drawStatus=root.querySelector<HTMLElement>("[data-draw-status]");
+  let previous=-1,draws=0;
   root.querySelector("[data-spin]")?.addEventListener("click",()=>{
     if(!list.length||!result)return;
     const choices=list.map((_,i)=>i).filter(i=>list.length===1||i!==previous);
     previous=choices[Math.floor(Math.random()*choices.length)];
     result.replaceChildren(list[previous].content.cloneNode(true));
+    draws++;
+    if(drawCount)drawCount.textContent=String(draws).padStart(2,"0");
+    if(drawStatus)drawStatus.textContent=zh?"故事已揭晓":"Story revealed";
+    if(roulette)roulette.dataset.drawn="true";
   });
   const game=root.querySelector<HTMLElement>("[data-firefly]");
   const cells=[...root.querySelectorAll<HTMLButtonElement>("[data-cell]")];
@@ -272,12 +300,34 @@ header{margin-bottom:24px}.pocket h2{margin:5px 0 0;font:800 clamp(2.2rem,5vw,4.
 h3{font-size:1.35rem;line-height:1.1;margin:18px 0 7px;letter-spacing:-.025em}
 p{margin:0 0 17px;color:var(--muted);line-height:1.45}
 button{cursor:pointer;font:inherit}.cab-action{align-self:start;min-height:44px;padding:6px 18px;border:0;border-radius:50px;background:var(--tile);color:#151124;font-weight:800}.cab-action:disabled{cursor:default;opacity:.55}.cab-action:not(:disabled):hover{filter:brightness(1.12)}
-.result{padding-top:7px;min-height:30px;font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}.result :global(a){color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.22em}
-.picked-story{display:grid;gap:8px;justify-items:start;font-weight:700}
-.picked-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;block-size:2.7em}
-.picked-cover{display:block;inline-size:min(100%,200px);aspect-ratio:3/2;block-size:auto;object-fit:cover;border-radius:12px;background:var(--bg);transition:filter .18s ease}
-.picked-placeholder{display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line);text-align:center;font-size:.8rem;font-weight:500;color:var(--muted)}
-.picked-story:hover .picked-cover{filter:brightness(1.12)}
+/* A tiny story-card dispenser, sized to match the two game boards. */
+.random{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 91% 4%,#c5e65c28,transparent 43%),color-mix(in srgb,var(--tile) 8%,var(--surface))}
+.roulette-status{display:grid;gap:6px;margin:auto 0 8px}
+.roulette-readout{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:1.23rem}
+.roulette-readout [data-draw-status]{font:650 .73rem/1.2 var(--font-sans);color:var(--ink);white-space:nowrap}
+.roulette-track{display:flex;gap:3px;height:7px}
+.roulette-track i{flex:1;height:7px;border-radius:3px;background:color-mix(in srgb,var(--line-strong) 75%,var(--bg))}
+.roulette-track i:nth-child(5),.random[data-drawn=true] .roulette-track i{background:linear-gradient(90deg,#8bb45e,#d5ef7e);box-shadow:0 0 6px #dbfa6540}
+.roulette-board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:7px;padding:9px;border:1px solid #7b8a59;border-radius:16px;width:100%;background:radial-gradient(ellipse at 50% 57%,#374333,#20242d 55%,#1d1929 100%);box-shadow:inset 0 2px 6px #06040e80,0 2px 0 #fff1}
+.roulette-board::before,.roulette-board::after,.roulette-sizer{content:"";grid-column:1;aspect-ratio:1.8;min-height:48px;visibility:hidden;pointer-events:none}
+.result{position:absolute;inset:9px;overflow:hidden;border:1px solid #87935c80;border-radius:10px;background:linear-gradient(145deg,#31393399,#171b2777);box-shadow:inset 0 1px 0 #fff1}
+.picked-story{box-sizing:border-box;display:grid;grid-template-rows:2.7em minmax(0,1fr);gap:6px;align-items:stretch;position:absolute;inset:0;padding:9px 9px 8px;text-decoration:none;color:#f1f3db;font-size:.91rem;font-weight:750;overflow:hidden}
+.picked-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;block-size:2.7em;text-align:center;align-content:center;overflow-wrap:anywhere}
+.picked-cover{display:flex;position:relative;align-items:center;justify-content:center;min-height:0;border-radius:7px;overflow:hidden}
+.picked-placeholder{display:grid;justify-items:center;align-content:center;gap:2px;color:#cbd5a4;text-align:center;font-size:.72rem;font-weight:500;min-height:0}
+.story-deck{width:min(100%,128px);height:min(80px,100%);filter:drop-shadow(0 5px 7px #06040e66);overflow:visible}
+.picked-revealed{background:radial-gradient(ellipse at 50% 50%,#7d88552e,transparent 76%),#11152066;box-shadow:inset 0 0 0 1px #a5af6533}
+.picked-revealed img{display:block;height:100%;max-width:100%;width:auto;object-fit:contain;border-radius:5px;box-shadow:0 3px 10px #08081099}
+.story-open{position:absolute;right:5px;bottom:5px;display:flex;gap:4px;align-items:center;color:#eef8c7;background:#1a2425e8;border:1px solid #8d9b66;padding:4px 6px;border-radius:5px;font-size:.63rem;line-height:1.1;box-shadow:0 2px 7px #0006}
+.picked-story:hover .story-open,.picked-story:focus-visible .story-open{background:#dbfa65;color:#151124;border-color:#dbfa65}
+.picked-story:focus-visible{outline:2px solid #dbfa65;outline-offset:-3px}
+.result :global(a.picked-story){animation:story-reveal .27s ease-out}
+@keyframes story-reveal{from{opacity:.4;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.roulette-footer{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;min-height:49px}
+.roulette-stat{display:grid;justify-items:start;gap:3px;min-width:65px;padding:7px 9px;border-radius:9px;background:color-mix(in srgb,var(--bg) 52%,var(--surface));border:1px solid var(--line)}
+.roulette-stat strong{font:800 1.23rem/1 var(--font-sans);font-variant-numeric:tabular-nums;color:var(--ink)}
+.roulette-spin{min-height:43px;padding-inline:13px;white-space:nowrap;align-self:center}
+@media(prefers-reduced-motion:reduce){.result :global(a.picked-story){animation:none}}
 /* Two little analog games: a moonlit terrarium and a cabinet of amber lanterns. */
 .spark,.lamps{position:relative;isolation:isolate;overflow:hidden}
 .spark{background:radial-gradient(ellipse at 91% 4%,#b5a0eb28,transparent 41%),color-mix(in srgb,var(--tile) 8%,var(--surface))}
