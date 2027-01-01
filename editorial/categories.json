@@ -48,60 +48,6 @@
       "slug": "community",
       "label": "Community",
       "labelZh": "社区"
-    },
-    {
-      "id": "models",
-      "slug": "models",
-      "label": "Models",
-      "labelZh": "模型"
-    },
-    {
-      "id": "agents",
-      "slug": "agents",
-      "label": "Agents",
-      "labelZh": "智能体"
-    },
-    {
-      "id": "open-source",
-      "slug": "open-source",
-      "label": "Open Source",
-      "labelZh": "开源"
-    },
-    {
-      "id": "developer-tools",
-      "slug": "developer-tools",
-      "label": "Developer Tools",
-      "labelZh": "开发工具"
-    },
-    {
-      "id": "infrastructure",
-      "slug": "infrastructure",
-      "label": "Infrastructure",
-      "labelZh": "基础设施"
-    },
-    {
-      "id": "research",
-      "slug": "research",
-      "label": "Research",
-      "labelZh": "研究"
-    },
-    {
-      "id": "hardware",
-      "slug": "hardware",
-      "label": "Hardware",
-      "labelZh": "硬件"
-    },
-    {
-      "id": "security",
-      "slug": "security",
-      "label": "Security",
-      "labelZh": "安全"
-    },
-    {
-      "id": "policy",
-      "slug": "policy",
-      "label": "Policy",
-      "labelZh": "政策"
     }
   ]
 }
