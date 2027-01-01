@@ -15,6 +15,8 @@ Write at the length the idea can sustain. Short essays, annotated observations a
 
 ## Bilingual releases and artwork
 
+- Credit every ashfog story to Milo through the configured shared article byline (`articleAuthor.name`), in English and Chinese. ASHFOG remains the publisher.
+
 Use the [AshFog illustration style guide](illustration-style.md) for reference covers, prompt structure, and the distinction between generated covers and supplied figures.
 
 - Publish natural English and Simplified Chinese editions as one story. Match the facts, source basis, category, tags, publication time and cover; localize the title, description, style, examples where appropriate, and alt text.

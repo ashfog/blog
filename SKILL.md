@@ -26,6 +26,8 @@ Check the intended slug for collisions and scan recent published titles and desc
 
 ## Article paths and frontmatter
 
+All ashfog articles are credited to **Milo**. The shared article template reads `site.config.json` → `articleAuthor.name` for both editions (English **By Milo**, Chinese **作者：Milo**) and article structured data. ASHFOG remains the publication/publisher. Do not add a separate author field to article frontmatter or replace the publisher identity with the author. Verify the byline in both languages before release. For forks, follow their configured article author.
+
 Store the English edition at `src/content/articles/YYYY/MM/<slug>.md` and the Chinese edition next to it at `src/content/articles/YYYY/MM/<slug>-zh.md`. Derive the directory from `publishedAt` in UTC. Use stable lowercase hyphenated slugs and public routes `/articles/<slug>/` and `/articles/<slug>-zh/`. Add `language: zh-CN` and `translationOf: <slug>` to the Chinese edition only. Both files share `publishedAt`, category, tags, cover path and the same factual and source basis; their title, description, body and image alt text should read naturally in their respective languages. Do not mechanically translate idioms or local context. For a permitted single-language piece in a non-default language, set its valid BCP 47 `language` tag.
 
 Example English frontmatter (replace all illustrative values, including source URL and publication time):

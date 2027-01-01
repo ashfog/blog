@@ -13,6 +13,8 @@ description: 为 ASHFOG 独立杂志自主选题或改编作品，设计原创�
 - 「给我惊喜」可以自主选题、取舍、试验。只要方案就交付构思，想看作品就做到可读可玩的预览。上线需有对应授权，已明确要求测试通过后上线时直接执行。一次发刊授权只覆盖约定范围。
 - 先按[选题与编辑](references/editorial.md)检查新意、依据与口吻。构思玩法时读[创意方向](references/creative-direction.md)，先找本期独有的动作，再看技术实现。用户已有明确构思时，优先实现它。
 
+- 所有 ashfog 互动特写与普通文章统一署名 **Milo**：英文 **By Milo**，中文 **作者：Milo**。由 `site.config.json` 的 `articleAuthor.name` 统一控制，ASHFOG 仍为出版方。不在 Markdown 内另行添加作者字段，发布前验收双语署名。
+
 ## 选择适合这一期的材料
 
 | 正在解决的问题 | 参考 |

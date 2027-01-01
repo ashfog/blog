@@ -148,6 +148,15 @@ for (const file of htmlFiles) {
   const structuredArticle = graph.find((item) => item["@type"] === "Article");
   if (structuredArticle) {
     assert.equal(structuredArticle.inLanguage, documentLanguage, `${label}: article structured-data language`);
+    const author = graph.find((item) => item["@id"] === structuredArticle.author?.["@id"]);
+    const publisher = graph.find((item) => item["@id"] === structuredArticle.publisher?.["@id"]);
+    assert.equal(author?.["@type"], "Person", `${label}: article author must be a person`);
+    assert.equal(author?.name, siteConfig.articleAuthor.name, `${label}: article author name`);
+    assert.equal(publisher?.name, siteConfig.publisher.name, `${label}: publication identity remains separate`);
+    assert.notEqual(structuredArticle.author?.["@id"], structuredArticle.publisher?.["@id"], `${label}: separate author and publisher`);
+    const byline = html.match(/<span\b[^>]*\bdata-article-author(?:="[^"]*")?[^>]*>([^<]+)<\/span>/u)?.[1];
+    const escapedName = siteConfig.articleAuthor.name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    assert.equal(byline, (documentLanguage.startsWith("zh") ? "作者：" : "By ") + escapedName, `${label}: visible author byline`);
     validateExternalArticleBodyLinks(html, label);
     const videoFrames = [...getArticleProseHtml(html).matchAll(/<iframe\b[^>]*>/giu)].map(([tag]) => tag);
     assert.ok(videoFrames.length <= 1, `${label}: a story has at most one embedded Short`);

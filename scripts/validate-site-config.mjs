@@ -40,7 +40,7 @@ function optionalWebUrl(value, label) {
   if (url.protocol !== "https:") fail(`${label} must use HTTPS`);
 }
 
-exactKeys(config, ["$schema", "site", "publisher", "branding", "theme", "navigation", "social", ...(Object.hasOwn(config, "playroomChinese") ? ["playroomChinese"] : [])], "root");
+exactKeys(config, ["$schema", "site", "publisher", "articleAuthor", "branding", "theme", "navigation", "social", ...(Object.hasOwn(config, "playroomChinese") ? ["playroomChinese"] : [])], "root");
 if (config.$schema !== "./schemas/site-config.schema.json") fail("$schema must point to ./schemas/site-config.schema.json");
 
 exactKeys(config.site, ["name", "shortName", "headerLabel", "tagline", "description", "url", "language", "locale", "timezone"], "site");
@@ -74,6 +74,10 @@ text(config.publisher.email, "publisher.email", 0, 254);
 if (config.publisher.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.publisher.email)) fail("publisher.email is invalid");
 if (typeof config.publisher.showEmail !== "boolean") fail("publisher.showEmail must be a boolean");
 if (config.publisher.showEmail && !config.publisher.email) fail("publisher.email is required when showEmail is true");
+
+exactKeys(config.articleAuthor, ["name"], "articleAuthor");
+text(config.articleAuthor.name, "articleAuthor.name", 1, 100);
+if (!config.articleAuthor.name.trim()) fail("articleAuthor.name must not be blank");
 
 exactKeys(config.branding, ["mark", "markDark", "favicon"], "branding");
 for (const key of ["mark", "markDark", "favicon"]) {

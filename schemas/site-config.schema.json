@@ -3,7 +3,7 @@
   "title": "ASHFOG publication configuration",
   "type": "object",
   "additionalProperties": false,
-  "required": ["$schema", "site", "publisher", "branding", "theme", "navigation", "social"],
+  "required": ["$schema", "site", "publisher", "articleAuthor", "branding", "theme", "navigation", "social"],
   "properties": {
     "$schema": { "const": "./schemas/site-config.schema.json" },
     "site": {
@@ -32,6 +32,14 @@
         "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
         "email": { "type": "string", "maxLength": 254 },
         "showEmail": { "type": "boolean" }
+      }
+    },
+    "articleAuthor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 }
       }
     },
     "branding": {

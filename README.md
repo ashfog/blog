@@ -36,7 +36,7 @@ Run `pnpm run build` before publishing, and use `pnpm run preview` to inspect th
 
 | Path | Owns |
 | --- | --- |
-| [site.config.json](site.config.json) · [schema](schemas/site-config.schema.json) | Public identity, domain, language and navigation, publisher/contact, theme, colors and links |
+| [site.config.json](site.config.json) · [schema](schemas/site-config.schema.json) | Public identity, domain, language and navigation, publisher/contact, article author, theme, colors and links |
 | [src/config/site.ts](src/config/site.ts) | Loads the validated site configuration |
 | [src/themes/ashfog-playroom/](src/themes/ashfog-playroom/) | Playroom homepage, Stories and Topics views, About, and games |
 | [src/themes/ashfog-playroom/theme.json](src/themes/ashfog-playroom/theme.json) | Playroom is the only theme. It supports light and dark modes. |
@@ -46,7 +46,7 @@ Run `pnpm run build` before publishing, and use `pnpm run preview` to inspect th
 | [editorial/](editorial/) · [SKILL.md](SKILL.md) | Bilingual taxonomy and image library, editorial policy and publishing instructions |
 | [scripts/](scripts/) · [.github/workflows/](.github/workflows/) | Validation, safe single-file candidate CI and promotion |
 
-Adjust supported settings in `site.config.json`, not across templates. The top-level `navigation` defines the primary menu; `playroomChinese` can customize the Chinese navigation, header label, tagline, and description. `site.timezone` governs editorial dates and is set to `Asia/Shanghai` on ashfog. `site.url` drives canonical URLs, the sitemap and feeds. The JSON Schema provides editor completion, and the build checks values, public assets, and routes. Site settings are public: do not put credentials in them.
+Adjust supported settings in `site.config.json`, not across templates. The current `articleAuthor.name` is Milo, displayed on every story; the publisher stays ASHFOG. The top-level `navigation` defines the primary menu; `playroomChinese` can customize the Chinese navigation, header label, tagline, and description. `site.timezone` governs editorial dates and is set to `Asia/Shanghai` on ashfog. `site.url` drives canonical URLs, the sitemap and feeds. The JSON Schema provides editor completion, and the build checks values, public assets, and routes. Site settings are public: do not put credentials in them.
 
 ## Write and publish a story
 

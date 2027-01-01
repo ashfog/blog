@@ -130,7 +130,7 @@ const cardAlt = isZh ? `ASHFOG 分享卡：《${article.data.title}》。${image
             (isZh ? "互动版更新于 " : "Interactive edition updated ") + formatArticleDate(article.data.updatedAt, articleLanguage) :
             formatArticleDate(article.data.publishedAt, articleLanguage)}</span>
           <span>{articleReadingMinutes(article)}{isZh ? " 分钟阅读" : " min read"}</span>
-          <span>{isZh ? "作者：" : "By "}{siteConfig.publisher.displayName}</span>
+          <span data-article-author>{isZh ? "作者：" : "By "}{siteConfig.articleAuthor.name}</span>
         </div>
         <ArticleShare url={pageUrl(`/articles/${slug}`, Astro.site ?? siteUrl).href} title={article.data.title} card={card} alt={cardAlt} isZh={isZh} />
       </div>

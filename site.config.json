@@ -18,6 +18,9 @@
     "email": "hello@ashfog.com",
     "showEmail": true
   },
+  "articleAuthor": {
+    "name": "Milo"
+  },
   "branding": {
     "mark": "/brand/fog-peak-mark.svg",
     "markDark": "/brand/fog-peak-mark-dark.svg",

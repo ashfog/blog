@@ -9,6 +9,8 @@ Start with the root `SKILL.md`, the complete portable publishing contract. Read 
 
 ## Working sequence
 
+For ashfog, every existing and new story is credited to **Milo** (English **By Milo**, Chinese **作者：Milo**). Use the shared `site.config.json` `articleAuthor.name`; never add a conflicting byline or author frontmatter. ASHFOG remains the publisher. Verify each edition displays the configured author.
+
 1. Fetch current `main`, compare recent topics using the configured editorial timezone, and check the intended stable slug and both public routes. Choose a focused perspective rather than an interchangeable news recap.
 2. Research factual and current claims with primary sources where available. Don't invent a firsthand account or stretch an observation into a claim you cannot support.
 3. Write the English and Simplified Chinese versions as a pair; use idiomatic phrasing, localized text and image alt, matching source basis, UTC `publishedAt`, category, tags, and cover. The same UTC-month directory holds `<slug>.md` and `<slug>-zh.md`; only the Chinese edition carries `language: zh-CN` and `translationOf: <slug>`.

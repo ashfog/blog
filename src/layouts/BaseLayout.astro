@@ -70,6 +70,7 @@ const imageMimeType = socialSrc
     } as Record<string, string>)[new URL(socialSrc).pathname.match(/\.[a-z0-9]+$/i)?.[0]?.toLowerCase() ?? ""]
   : undefined;
 const publisherId = new URL("/#publisher", site).href;
+const authorId = new URL("/#author", site).href;
 const websiteId = new URL("/#website", site).href;
 const webpageId = `${canonical.href}#webpage`;
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -132,6 +133,11 @@ if (breadcrumbs.length > 1) {
 
 if (article) {
   graph.push({
+    "@type": "Person",
+    "@id": authorId,
+    name: siteConfig.articleAuthor.name
+  });
+  graph.push({
     "@type": "Article",
     "@id": `${canonical.href}#article`,
     mainEntityOfPage: { "@id": webpageId },
@@ -141,7 +147,7 @@ if (article) {
     dateModified: article.modifiedTime ?? article.publishedTime,
     inLanguage: language,
     isAccessibleForFree: true,
-    author: { "@id": publisherId },
+    author: { "@id": authorId },
     publisher: { "@id": publisherId },
     ...(article.section ? { articleSection: article.section } : {}),
     ...(article.tags?.length ? { keywords: article.tags } : {}),
@@ -191,6 +197,7 @@ const jsonLd = JSON.stringify({
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    {article && <meta name="author" content={siteConfig.articleAuthor.name} />}
     {article && <meta property="article:published_time" content={article.publishedTime} />}
     {article && (
       <meta

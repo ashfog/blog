@@ -24,6 +24,9 @@ export interface SiteConfig {
     email: string;
     showEmail: boolean;
   };
+  articleAuthor: {
+    name: string;
+  };
   branding: {
     mark: string;
     markDark: string;
