@@ -1,0 +1,239 @@
+---
+import type { Interaction } from "../../lib/magazine";
+import { weavePattern, weaveStats } from "./handwork.mjs";
+import "./handwork.css";
+interface Props { block: Extract<Interaction, { type: "weave" }>; isZh: boolean }
+const { block, isZh: zh } = Astro.props;
+const rows=block.weft.length, cols=block.warp.length;
+const stats=weaveStats(block.pattern);
+---
+<figure class="hw weave" data-weave data-locale={zh?"zh":"en"} aria-labelledby={`weave-${block.id}-title`}>
+  <figcaption class="hw-head">
+    <div class="hw-kicker" data-pagefind-ignore>{zh?"纸编机":"Paper loom"}<span>{rows} × {cols}</span></div>
+    <strong class="hw-title" id={`weave-${block.id}-title`}>{block.title}</strong>
+    <p class="hw-intro">{block.text}</p>
+  </figcaption>
+  <div class="hw-stage" data-pagefind-ignore>
+    <div class="loom" style={`--cols:${cols};--rows:${rows}`}>
+      <div></div>
+      {block.warp.map((_,c)=><div class="end top" data-end-col={c} aria-hidden="true"><i style={`background:${block.warp[c]}`}></i></div>)}
+      <div></div>
+      {block.weft.map((color,r)=><>
+        <div class="end left" aria-hidden="true"><i data-end-row={r} style={`background:${color}`}></i></div>
+        {block.warp.map((v,c)=>
+          <button type="button" class="crossing" data-cell={r*cols+c} data-over={block.pattern[r][c]}
+            style={`--warp:${v};--weft:${color}`} tabindex="-1" disabled
+            aria-pressed={block.pattern[r][c]==="1"}
+            aria-label={zh?`第 ${r+1} 行，第 ${c+1} 列，${block.pattern[r][c]==="1"?"横条在上":"竖条在上"}`:`Row ${r+1}, column ${c+1}, ${block.pattern[r][c]==="1"?"horizontal strip on top":"vertical strip on top"}`}>
+            <span class="warp"></span><span class="weft"></span>
+          </button>)}
+        <div class="end right" aria-hidden="true"><i data-end-row={r} style={`background:${color}`}></i></div>
+      </>)}
+      <div></div>
+      {block.warp.map((_,c)=><div class="end bottom" data-end-col={c} aria-hidden="true"><i style={`background:${block.warp[c]}`}></i></div>)}
+      <div></div>
+    </div>
+    <div class="loom-meta">
+      <span data-side>{zh?"正面":"Front"}</span>
+      <span>{zh?"最长连续露出格数：":"Longest run on top: "} <b data-longest>{stats.longest}</b></span>
+      <span><b data-changes>{stats.changes}</b> {zh?"次上下交替":"over-under changes"}</span>
+    </div>
+  </div>
+  <div class="hw-body" data-pagefind-ignore>
+    <div class="hw-controls" hidden data-controls>
+      <button class="hw-btn" type="button" data-preset="plain" aria-pressed="false">{zh?"平纹":"Plain weave"}</button>
+      <button class="hw-btn" type="button" data-preset="twill" aria-pressed="false">{zh?"斜纹":"Twill"}</button>
+      <button class="hw-btn" type="button" data-preset="basket" aria-pressed="false">{zh?"方块纹":"Basket weave"}</button>
+      <button class="hw-btn" type="button" data-flip aria-pressed="false">{zh?"翻到背面":"Turn over"}</button>
+      <div class="hw-tools">
+        <button class="hw-btn" type="button" data-undo aria-disabled="true">{zh?"撤销":"Undo"}</button>
+        <button class="hw-btn" type="button" data-reset aria-disabled="true">{zh?"还原":"Reset"}</button>
+      </div>
+    </div>
+    <p class="hw-status" role="status" data-status>{zh?"从任意一个交叉处开始，或选一种织法。":"Start with any crossing, or choose a weave."}</p>
+    <p class="hw-guide" data-guide hidden>{zh?"点一个交叉处，交换上下的纸条。方向键移动位置，空格或回车切换。":"Tap a crossing to swap which strip is on top. Move with the arrow keys; use Space or Enter to switch."}</p>
+  </div>
+  <details class="hw-notes static" open data-notes>
+    <summary>{zh?"阅读三种织法":"Read about the three weaves"}</summary>
+    <ul>
+      <li><strong>{zh?"平纹：":"Plain weave: "}</strong>{zh?"横条每经过一条竖条，就从上面换到下面，或从下面换到上面。相邻两行的顺序相反。":"Each horizontal strip alternates over and under one vertical strip at a time. The next row starts with the opposite crossing."}</li>
+      <li><strong>{zh?"斜纹：":"Twill: "}</strong>{zh?"横条连续压过两条竖条，再从两条下面经过。每一行比上一行向右移一格，形成斜线。":"A horizontal strip passes over two vertical strips, then under two. Each row shifts this sequence one place to the right, forming diagonal lines."}</li>
+      <li><strong>{zh?"方块纹：":"Basket weave: "}</strong>{zh?"相邻的两条横条采用相同顺序，连续压过两条竖条，再从两条下面经过，下两组则相反。边缘可能留下不满两格的部分。":"Two neighboring horizontal strips follow the same order, passing over two vertical strips and under two; the next pair does the opposite. Partial blocks can remain at the edges."}</li>
+      <li>{zh?"左右翻转纸垫就能看到背面：原来在上面的纸条会到下面。背面同样可以修改交叉处。":"Turning the mat over left to right puts the previously upper strips underneath. Crossings can also be changed while viewing the back."}</li>
+    </ul>
+  </details>
+  <script type="application/json" data-config set:html={JSON.stringify(block).replace(/</g,"\\u003c")}></script>
+</figure>
+
+<script>
+import { weavePattern, weaveStats, flipCrossing, reverseWeave } from "./handwork.mjs";
+import { gridKeyboard, same } from "./handwork-client";
+
+for (const root of document.querySelectorAll<HTMLElement>("[data-weave]")) {
+  const block=JSON.parse(root.querySelector("[data-config]")!.textContent!);
+  const zh=root.dataset.locale==="zh";
+  const initial:string[]=block.pattern.slice();
+  let pattern=initial.slice(), back=false;
+  const history:string[][]=[];
+  const cells=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cell]"));
+  const rows=initial.length, cols=block.warp.length;
+  const status=root.querySelector<HTMLElement>("[data-status]")!;
+  const kinds=["plain","twill","basket"] as const;
+
+  function render(message?:string) {
+    const shown=back?reverseWeave(pattern):pattern;
+    cells.forEach((cell,i)=>{
+      const r=Math.floor(i/cols),c=i%cols, source=back?cols-1-c:c;
+      cell.dataset.over=shown[r][c];
+      cell.style.setProperty("--warp",block.warp[source]);
+      cell.style.setProperty("--weft",block.weft[r]);
+      cell.setAttribute("aria-pressed",String(shown[r][c]==="1"));
+      cell.setAttribute("aria-label",zh
+        ? `第 ${r+1} 行，第 ${c+1} 列，${shown[r][c]==="1"?"横条在上":"竖条在上"}`
+        : `Row ${r+1}, column ${c+1}, ${shown[r][c]==="1"?"horizontal strip on top":"vertical strip on top"}`);
+    });
+    root.querySelectorAll<HTMLElement>("[data-end-col] i").forEach(el=>{
+      const c=Number((el.parentElement as HTMLElement).dataset.endCol);
+      el.style.background=block.warp[back?cols-1-c:c];
+    });
+    const stats=weaveStats(shown);
+    root.querySelector("[data-side]")!.textContent=back?(zh?"背面":"Back"):(zh?"正面":"Front");
+    root.querySelector("[data-longest]")!.textContent=String(stats.longest);
+    root.querySelector("[data-changes]")!.textContent=String(stats.changes);
+    for(const btn of root.querySelectorAll<HTMLButtonElement>("[data-preset]")) {
+      const kind=btn.dataset.preset as typeof kinds[number];
+      btn.setAttribute("aria-pressed",String(same(shown,weavePattern(rows,cols,kind))));
+    }
+    const flip=root.querySelector<HTMLButtonElement>("[data-flip]")!;
+    flip.setAttribute("aria-pressed",String(back));
+    flip.textContent=back?(zh?"翻回正面":"Show front"):(zh?"翻到背面":"Turn over");
+    root.querySelector("[data-undo]")!.setAttribute("aria-disabled",String(!history.length));
+    root.querySelector("[data-reset]")!.setAttribute("aria-disabled",String(same(pattern,initial)&&!back));
+    if(message!==undefined)status.textContent=message;
+  }
+  // Save the visible arrangement in underlying coordinates.
+  function commit(next:string[],message:string) {
+    if(same(next,pattern)){render(message);return;}
+    history.push(pattern.slice());
+    pattern=next;
+    render(message);
+  }
+  cells.forEach((cell,i)=>{
+    cell.disabled=false;
+    cell.addEventListener("click",()=>{
+      const r=Math.floor(i/cols),c=i%cols;
+      const next=flipCrossing(pattern,r,back?cols-1-c:c);
+      const visible=back?reverseWeave(next):next;
+      commit(next,zh
+        ? `第 ${r+1} 行、第 ${c+1} 列：现在是${visible[r][c]==="1"?"横条":"竖条"}在上。`
+        : `Row ${r+1}, column ${c+1}: the ${visible[r][c]==="1"?"horizontal":"vertical"} strip is now on top.`);
+    });
+  });
+  const messages:Record<string,[string,string]>={
+    plain:["平纹：一上一下，交错最频繁。","Plain weave: over one, under one. The strips change places at every crossing."],
+    twill:["斜纹：连续压过两条，再从两条下面经过。每行错开一格，斜线就出现了。","Twill: over two, under two. Shifting each row by one place creates the diagonal."],
+    basket:["方块纹：两条相邻的纸条一起上、一起下，形成小方块。","Basket weave: neighboring strips move together, forming small blocks."]
+  };
+  for(const btn of root.querySelectorAll<HTMLButtonElement>("[data-preset]")) {
+    btn.addEventListener("click",()=>{
+      const kind=btn.dataset.preset as typeof kinds[number];
+      const visible=weavePattern(rows,cols,kind);
+      // Reverse mapping is its own inverse.
+      const next=back?reverseWeave(visible):visible;
+      commit(next,messages[kind][zh?0:1]);
+    });
+  }
+  root.querySelector("[data-flip]")!.addEventListener("click",()=>{
+    back=!back;
+    render(back?(zh?"现在看到的是背面。左右位置和每处交叉的上下关系都反过来了。":"This is the back. Left and right are reversed, and every crossing shows the other strip on top.")
+      :(zh?"已翻回正面，刚才的改动都还在。":"Back to the front. Your changes are still here."));
+  });
+  root.querySelector("[data-undo]")!.addEventListener("click",()=>{
+    const prev=history.pop();
+    if(prev){pattern=prev;render(zh?"已撤销上一次修改。":"The last change has been undone.");}
+  });
+  root.querySelector("[data-reset]")!.addEventListener("click",()=>{
+    if(same(pattern,initial)&&!back)return;
+    if(!same(pattern,initial))history.push(pattern.slice());
+    pattern=initial.slice();back=false;
+    render(zh?"纸垫已恢复到开始时的样子。仍可撤销这次还原。":"The mat is back to its starting arrangement. You can undo the reset if it changed the pattern.");
+  });
+  gridKeyboard(cells,cols);
+  root.querySelector<HTMLElement>("[data-controls]")!.hidden=false;
+  root.querySelector<HTMLElement>("[data-guide]")!.hidden=false;
+  root.querySelector<HTMLDetailsElement>("[data-notes]")!.open=false;
+  render();
+}
+</script>
+
+<style>
+  .loom {
+    --end: clamp(13px,3.5cqi,25px);
+    display:grid;
+    grid-template-columns:var(--end) repeat(var(--cols),minmax(0,1fr)) var(--end);
+    grid-template-rows:var(--end) repeat(var(--rows),auto) var(--end);
+    width:100%;max-width:560px;margin:auto;
+    filter:drop-shadow(0 9px 7px #160c2355);
+  }
+  .crossing {
+    appearance:none;position:relative;isolation:isolate;display:block;
+    width:100%;aspect-ratio:1;min-width:0;margin:0;padding:0;border:0;border-radius:0;
+    background:#2c1b3b;overflow:hidden;
+  }
+
+  .warp,.weft {position:absolute;display:block;pointer-events:none;}
+  .warp {
+    top:0;bottom:0;left:5%;right:5%;z-index:1;
+    background:
+      linear-gradient(90deg,#28173730,transparent 9%,#ffffff12 45%,transparent 88%,#28173738),
+      var(--warp);
+  }
+  .weft {
+    left:0;right:0;top:5%;bottom:5%;z-index:1;
+    background:
+      linear-gradient(180deg,#ffffff35,transparent 10%,transparent 85%,#28173740),
+      var(--weft);
+  }
+  .crossing[data-over="1"] .weft {z-index:3;}
+  .crossing[data-over="0"] .warp {z-index:3;}
+  .crossing[data-over="1"] .warp {
+    background:
+      linear-gradient(180deg,
+        transparent 0%, #21122c55 3%, #21122c99 5%,
+        transparent 5%, transparent 86%,
+        #21122c99 95%, #21122c55 97%, transparent 100%),
+      linear-gradient(90deg,#28173725,transparent 9%,transparent 90%,#28173730),
+      var(--warp);
+  }
+  .crossing[data-over="0"] .weft {
+    background:
+      linear-gradient(90deg,
+        transparent 0%, #21122c55 3%, #21122c99 5%,
+        transparent 5%, transparent 86%,
+        #21122c99 95%, #21122c55 97%, transparent 100%),
+      linear-gradient(180deg,#ffffff35,transparent 10%,transparent 85%,#28173740),
+      var(--weft);
+  }
+  .crossing::after {
+    content:"";position:absolute;inset:43%;z-index:5;border-radius:50%;
+    background:#2c1b3b;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;
+  }
+  @media(hover:hover){.crossing:enabled:hover::after{opacity:.65;transform:scale(1)}}
+  .hw .crossing:focus-visible { outline:3px solid #fff7df; outline-offset:-5px; box-shadow:inset 0 0 0 8px #30203e; border-radius:8px; z-index:6; }
+  .end {position:relative;}
+  .end i {position:absolute;display:block;}
+  .top i,.bottom i {left:5%;right:5%;height:100%;}
+  .top i {bottom:0;border-radius:45% 45% 0 0;}
+  .bottom i {top:0;border-radius:0 0 35% 35%;}
+  .left i,.right i {top:5%;bottom:5%;width:100%;}
+  .left i {right:0;border-radius:45% 0 0 45%;}
+  .right i {left:0;border-radius:0 45% 45% 0;}
+  
+  .loom-meta {
+    display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 20px;
+    margin-top:23px;color:#f2e3f6;font:500 .78rem/1.5 var(--play-mono);
+  }
+  .loom-meta [data-side] {padding:3px 10px;border:1px solid #bba0cb;border-radius:999px;color:#fff5df;}
+  .loom-meta b {color:#dbfa65;font-weight:700;}
+  .static {margin:0 clamp(12px,4cqi,30px) 20px;}
+</style>

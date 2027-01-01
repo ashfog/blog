@@ -1,4 +1,5 @@
 import { z } from "astro/zod";
+import { channelFlow } from "../components/magazine/handwork.mjs";
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 const identifier = z.string().max(48).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
@@ -44,6 +45,11 @@ function branchError(scenes: z.infer<typeof scene>[]) {
   if (!scenes.some(s => (s.choices?.length ?? 0) > 1)) return "Include at least one fork";
 }
 
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const index = z.number().int().min(0).max(3);
+const packIcons = ["sandwich", "mandarin", "thermos", "cups", "cloth", "nuts", "cookie", "container", "spoon"] as const;
+
 const interaction = z.discriminatedUnion("type", [
   z.object({
     ...base, type: z.literal("shadow"),
@@ -87,11 +93,67 @@ const interaction = z.discriminatedUnion("type", [
     items: z.array(z.object({
       label: line(40), title: line(90), text: line(480), image: image.optional()
     }).strict()).min(2).max(12)
-  }).strict()
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("weave"), text: line(300),
+    warp: z.array(hex).min(3).max(5),
+    weft: z.array(hex).min(3).max(5),
+    pattern: z.array(z.string().regex(/^[01]{3,5}$/)).min(3).max(5)
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("pack"), text: line(300),
+    capacity: z.number().int().min(3).max(12),
+    items: z.array(z.object({
+      id: identifier, label: line(40), text: line(300),
+      size: z.number().int().min(1).max(6), icon: z.enum(packIcons)
+    }).strict()).min(2).max(9),
+    pairs: z.array(z.object({
+      requires: z.array(identifier).min(2).max(5),
+      title: line(80), text: line(360)
+    }).strict()).min(1).max(5)
+  }).strict(),
+  z.object({
+    ...base, type: z.literal("channels"), text: line(300),
+    inlet: index,
+    grid: z.array(z.array(z.string().regex(/^(?:#|x|[slt][0-3])$/)).min(2).max(4)).min(2).max(4),
+    outlets: z.array(z.object({row:index, label:line(40), text:line(300)}).strict()).min(1).max(3),
+    ending: line(300)
+  }).strict(),
 ]);
+
 
 export type Interaction = z.infer<typeof interaction>;
 export const interactions = z.array(interaction.superRefine((block, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({code:"custom",path,message});
+  if (block.type === "weave") {
+    if (block.pattern.length !== block.weft.length || block.pattern.some(row => row.length !== block.warp.length)) {
+      issue(["pattern"], "Weave pattern must match the horizontal and vertical strips");
+    }
+  }
+  if (block.type === "pack") {
+    const items = new Map(block.items.map(item => [item.id,item]));
+    if (items.size !== block.items.length) issue(["items"], "Duplicate packing item ID");
+    if (block.items.some(item => item.size > block.capacity)) issue(["items"], "Every item must fit in the empty basket");
+    for (const [i,pair] of block.pairs.entries()) {
+      if (new Set(pair.requires).size !== pair.requires.length || pair.requires.some(id => !items.has(id))) {
+        issue(["pairs",i,"requires"], "A combination needs distinct, existing items");
+      } else if (pair.requires.reduce((n,id)=>n+(items.get(id)?.size ?? 0),0) > block.capacity) {
+        issue(["pairs",i,"requires"], "Combination exceeds basket capacity");
+      }
+    }
+  }
+  if (block.type === "channels") {
+    const cols=block.grid[0].length;
+    if (block.grid.some(row=>row.length!==cols)) issue(["grid"], "Channel grid must be rectangular");
+    if (block.inlet >= block.grid.length) issue(["inlet"], "Inlet row is outside the grid");
+    if (new Set(block.outlets.map(o=>o.row)).size !== block.outlets.length || block.outlets.some(o=>o.row>=block.grid.length)) {
+      issue(["outlets"], "Outlets need distinct rows within the grid");
+    }
+    if (channelFlow(block.grid,block.inlet,block.outlets).complete) {
+      issue(["grid"], "Start with at least one outlet disconnected");
+    }
+  }
+
   if (block.type === "branch" && block.scenes.length >= 3 && block.scenes.length <= 16) {
     const message = branchError(block.scenes);
     if (message) ctx.addIssue({ code: "custom", path: ["scenes"], message });

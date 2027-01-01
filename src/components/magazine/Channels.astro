@@ -1,0 +1,209 @@
+---
+import type { Interaction } from "../../lib/magazine";
+import { channelFlow, channelMask, directions } from "./handwork.mjs";
+import "./handwork.css";
+interface Props { block:Extract<Interaction,{type:"channels"}>;isZh:boolean }
+const {block,isZh:zh}=Astro.props;
+const cols=block.grid[0].length;
+const flow=channelFlow(block.grid,block.inlet,block.outlets);
+const ends=["M50 50 V0","M50 50 H100","M50 50 V100","M50 50 H0"];
+const pathFor=(code:string)=>{
+ const mask=channelMask(code);
+ return ends.filter((_,d)=>mask&directions[d]).join(" ");
+};
+const dirNames=zh?["北","东","南","西"]:["north","east","south","west"];
+const shapeNames:Record<string,string>=zh
+ ?{s:"直渠",l:"弯渠",t:"三岔渠",x:"十字渠","#":"石板"}
+ :{s:"straight channel",l:"corner channel",t:"branching channel",x:"cross channel","#":"stone"};
+---
+<figure class="hw channels" data-channels data-locale={zh?"zh":"en"} aria-labelledby={`channels-${block.id}-title`}>
+ <figcaption class="hw-head">
+  <div class="hw-kicker" data-pagefind-ignore>{zh?"庭院水渠":"Courtyard channels"}<span>{block.outlets.length} {zh?"座花园":block.outlets.length===1?"garden":"gardens"}</span></div>
+  <strong class="hw-title" id={`channels-${block.id}-title`}>{block.title}</strong>
+  <p class="hw-intro">{block.text}</p>
+ </figcaption>
+ <div class="hw-stage" data-pagefind-ignore>
+  <div class="board" style={`--cols:${cols}`}>
+   {block.grid.map((row,r)=><>
+    <div class="inlet" aria-hidden="true">
+     {r===block.inlet&&<div class="inlet-pipe"></div>}
+    </div>
+    {row.map((code,c)=>{
+      const fixed=code==="#"||code==="x";
+      const wet=flow.wet.includes(r*cols+c);
+      const d=pathFor(code);
+      const openings=dirNames.filter((_,i)=>channelMask(code)&directions[i]).join(zh?"、":", ");
+      return <button type="button" class:list={["tile",{stone:code==="#"}]} data-cell={r*cols+c}
+        data-wet={wet?"":undefined} data-fixed={fixed?"":undefined} disabled tabindex="-1"
+        aria-label={zh?`第 ${r+1} 行，第 ${c+1} 列，${shapeNames[code[0]]}${openings?"，通向"+openings:""}`:`Row ${r+1}, column ${c+1}, ${shapeNames[code[0]]}${openings?", opens "+openings:""}`}>
+        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="96" height="96" rx="9" fill={(r+c)%2?"#72547e":"#795b83"}/>
+          <path d="M10 15 H22 M76 86 H89 M84 12 H87 M12 82 H15" stroke="#a083a5" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+          {code==="#"?<>
+            <path d="M25 32 Q32 18 51 23 Q72 20 79 38 Q87 57 69 72 Q48 83 29 70 Q16 53 25 32Z" fill="#4e395f" stroke="#aa8cae" stroke-width="2"/>
+            <path d="M49 65 Q30 57 31 40 Q47 42 49 55 Q49 33 67 31 Q70 54 49 65Z" fill="#cbdf7d"/>
+            <path d="M48 68 L56 44" stroke="#596344" stroke-width="2"/>
+          </>:<>
+            <path class="rim" d={d} data-rim/>
+            <circle class="center-rim" cx="50" cy="50" r="16"/>
+            <path class="waterway" d={d} data-way/>
+            <circle class="center" cx="50" cy="50" r="10.5" data-center/>
+            <path class="ripple" d={d} data-ripple/>
+          </>}
+        </svg>
+      </button>;
+    })}
+    <div class="outlet" aria-hidden="true">
+      {block.outlets.map((o,i)=>o.row===r&&<div class="garden" data-outlet={i} data-on={flow.reached.includes(i)?"":undefined}><span class="outlet-pipe"></span>
+        <svg viewBox="10 8 52 84" preserveAspectRatio="xMidYMid meet">
+          
+          <circle cx="36" cy="50" r="23" fill="#392548" stroke="#b99ac5" stroke-width="2"/>
+          <path class="leaf" d="M36 65 Q15 57 20 40 Q35 43 36 55 Q36 32 52 31 Q57 56 36 65Z"/>
+          <text x="36" y="90" text-anchor="middle">{i+1}</text>
+        </svg>
+      </div>)}
+    </div>
+   </>)}
+  </div>
+  <div class="legend">
+    <span><i class="dry-key"></i>{zh?"未接通":"Dry"}</span>
+    <span><i class="wet-key"></i>{zh?"水流":"Water"}</span>
+    {block.outlets.map((o,i)=><span class="garden-key" data-key={i}><b>{i+1}</b>{o.label}</span>)}
+  </div>
+ </div>
+ <div class="hw-body">
+  <div class="hw-controls" hidden data-controls data-pagefind-ignore>
+   <span class="turn-hint">{zh?"↻ 点一下，顺时针转四分之一圈":"↻ Tap to rotate a quarter turn clockwise"}</span>
+   <div class="hw-tools">
+    <button class="hw-btn" type="button" data-undo aria-disabled="true">{zh?"撤销":"Undo"}</button>
+    <button class="hw-btn" type="button" data-reset aria-disabled="true">{zh?"还原":"Reset"}</button>
+   </div>
+  </div>
+  <p class="hw-status" role="status" data-status data-pagefind-ignore>{zh?`已接通 ${flow.reached.length} / ${block.outlets.length} 座花园。`:`${flow.reached.length} of ${block.outlets.length} gardens connected.`}</p>
+  <p class="hw-guide" hidden data-guide data-pagefind-ignore>{zh?"水从左侧进入，两侧开口相对才会流到相邻方块。带叶子的石板不能转动。方向键移动，空格或回车旋转。":"Water enters from the left and crosses to a neighboring tile only when both openings meet. Stones with leaves cannot turn. Use arrow keys to move and Space or Enter to rotate."}</p>
+  <details class="hw-notes" open data-notes>
+   <summary>{zh?"阅读各座花园的说明":"Read about the gardens"}</summary>
+   <ol>
+    {block.outlets.map(o=><li><strong>{o.label}</strong>{zh?"：":": "}{o.text}</li>)}
+   </ol>
+   <p>{block.ending}</p>
+  </details>
+ </div>
+ <script type="application/json" data-config set:html={JSON.stringify(block).replace(/</g,"\\u003c")}></script>
+</figure>
+
+<script>
+import { channelFlow, channelMask, directions, rotateChannel } from "./handwork.mjs";
+import { gridKeyboard, same } from "./handwork-client";
+
+for(const root of document.querySelectorAll<HTMLElement>("[data-channels]")) {
+ const block=JSON.parse(root.querySelector("[data-config]")!.textContent!);
+ const zh=root.dataset.locale==="zh";
+ const initial:string[][]=block.grid;
+ let grid=initial.map(row=>row.slice());
+ const history:string[][][]=[];
+ const cols=grid[0].length;
+ const cells=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cell]"));
+ const status=root.querySelector<HTMLElement>("[data-status]")!;
+ const ends=["M50 50 V0","M50 50 H100","M50 50 V100","M50 50 H0"];
+ const names=zh?["北","东","南","西"]:["north","east","south","west"];
+ const shapes:Record<string,string>=zh
+  ?{s:"直渠",l:"弯渠",t:"三岔渠",x:"十字渠","#":"石板"}
+  :{s:"straight channel",l:"corner channel",t:"branching channel",x:"cross channel","#":"stone"};
+
+ function render(prefix="") {
+   const flow=channelFlow(grid,block.inlet,block.outlets);
+   cells.forEach((cell,i)=>{
+     const r=Math.floor(i/cols),c=i%cols,code=grid[r][c];
+     const mask=channelMask(code),wet=flow.wet.includes(i);
+     const d=ends.filter((_,j)=>mask&directions[j]).join(" ");
+     cell.querySelectorAll("[data-rim],[data-way],[data-ripple]").forEach(p=>p.setAttribute("d",d));
+     cell.toggleAttribute("data-wet",wet);
+     const openings=names.filter((_,j)=>mask&directions[j]).join(zh?"、":", ");
+     cell.setAttribute("aria-label",zh
+       ?`第 ${r+1} 行，第 ${c+1} 列，${shapes[code[0]]}${openings?"，通向"+openings:""}${wet?"，有水":"，无水"}`
+       :`Row ${r+1}, column ${c+1}, ${shapes[code[0]]}${openings?", opens "+openings:""}${wet?", watered":", dry"}`);
+   });
+   root.querySelectorAll<HTMLElement>("[data-outlet]").forEach(el=>el.toggleAttribute("data-on",flow.reached.includes(Number(el.dataset.outlet))));
+   root.querySelectorAll<HTMLElement>("[data-key]").forEach(el=>el.toggleAttribute("data-on",flow.reached.includes(Number(el.dataset.key))));
+   const reached=flow.reached.map(i=>block.outlets[i].label).join(zh?"、":", ");
+   let message=zh?`已接通 ${flow.reached.length} / ${block.outlets.length} 座花园。`:`${flow.reached.length} of ${block.outlets.length} gardens connected.`;
+   if(flow.complete) message+= " "+block.ending;
+   else if(reached) message+=(zh?`水流已到达：${reached}。`:` Water has reached: ${reached}.`);
+   if(flow.wet.length===0)message+=(zh?"左侧进水口还没有接上第一块水渠。":" The inlet on the left is not connected to the first channel.");
+   else message+=flow.leaks
+     ? (zh?`还有 ${flow.leaks} 个通水的开口没有接续。`:` Open ends along the watered channels: ${flow.leaks}.`)
+     : (zh?"通水的渠口全部接好了。":" Every watered channel is joined.");
+   status.textContent=prefix+message;
+   status.toggleAttribute("data-done",flow.complete);
+   root.querySelector("[data-undo]")!.setAttribute("aria-disabled",String(!history.length));
+   root.querySelector("[data-reset]")!.setAttribute("aria-disabled",String(same(grid,initial)));
+ }
+ cells.forEach((cell,i)=>{
+   if(cell.dataset.fixed!==undefined)return;
+   cell.disabled=false;
+   cell.addEventListener("click",()=>{
+     history.push(grid.map(row=>row.slice()));
+     const r=Math.floor(i/cols),c=i%cols;
+     grid[r][c]=rotateChannel(grid[r][c]);
+     render();
+   });
+ });
+ root.querySelector("[data-undo]")!.addEventListener("click",()=>{
+   const prev=history.pop();
+   if(prev){grid=prev;render(zh?"已撤销。":"Undone. ");}
+ });
+ root.querySelector("[data-reset]")!.addEventListener("click",()=>{
+   if(same(grid,initial))return;
+   history.push(grid.map(row=>row.slice()));
+   grid=initial.map(row=>row.slice());
+   render(zh?"已还原，可以撤销。":"Reset. You can undo this. ");
+ });
+ gridKeyboard(cells,cols);
+ root.querySelector<HTMLElement>("[data-controls]")!.hidden=false;
+ root.querySelector<HTMLElement>("[data-guide]")!.hidden=false;
+ root.querySelector<HTMLDetailsElement>("[data-notes]")!.open=false;
+ render();
+}
+</script>
+
+<style>
+ .board {
+   display:grid;
+   grid-template-columns:clamp(16px,4cqi,34px) repeat(var(--cols),minmax(0,1fr)) clamp(32px,7cqi,58px);
+   column-gap:0;row-gap:0;max-width:680px;margin:auto;
+ }
+ .tile {appearance:none;display:block;position:relative;min-width:0;width:100%;aspect-ratio:1;padding:0;margin:0;border:0;background:transparent;border-radius:9px;overflow:visible;}
+ .tile svg {display:block;width:100%;height:100%;overflow:visible;}
+ .rim,.waterway,.ripple {fill:none;stroke-linecap:butt;stroke-linejoin:round;}
+ .rim {stroke:#ead2ae;stroke-width:32;}
+ .waterway {stroke:#493453;stroke-width:21;transition:stroke .25s;}
+ .center-rim {fill:#ead2ae;}
+ .center {fill:#493453;transition:fill .25s;}
+ .ripple {stroke:#e5f7ef;stroke-width:2.3;stroke-dasharray:2 13;opacity:0;}
+ .tile[data-wet] .waterway {stroke:#a6d6dc;}
+ .tile[data-wet] .center {fill:#a6d6dc;}
+ .tile[data-wet] .ripple {opacity:.85;animation:flow 1.8s linear infinite;}
+ .tile.stone {cursor:default;}
+ @media(hover:hover){.tile:enabled:hover rect{fill:#8d6b98;}}
+ .inlet,.outlet {position:relative;min-width:0;}
+ .inlet-pipe {position:absolute;left:0;right:0;top:50%;height:30%;transform:translateY(-50%);background:#a6d6dc;border-block:4px solid #ead2ae;border-radius:5px 0 0 5px;}
+ .outlet-pipe {position:absolute;left:0;width:12px;top:50%;height:30%;transform:translateY(-50%);background:#493453;border-block:3px solid #ead2ae;box-sizing:border-box;}
+ .garden[data-on] .outlet-pipe {background:#a6d6dc;}
+ .garden {position:absolute;inset:0;}
+ .garden svg {position:absolute;z-index:1;inset:0 0 0 8px;width:calc(100% - 8px);height:100%;overflow:visible;}
+ .leaf {fill:#a68bb1;transition:fill .3s;}
+ .garden text {fill:#f2e4f5;font:700 15px var(--play-mono);}
+ .garden[data-on] .leaf {fill:#dbfa65;}
+ .garden[data-on] circle {fill:#514365;stroke:#dbfa65;}
+ .legend {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:20px;color:#f3e6f6;font-size:.76rem;}
+ .legend>span {display:inline-flex;align-items:center;gap:6px;}
+ .legend i {display:inline-block;width:17px;height:9px;border:2px solid #ead2ae;border-radius:3px;background:#493453;}
+ .legend .wet-key {background:#a6d6dc;}
+ .garden-key b {display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #baa0c8;border-radius:50%;font:600 .68rem var(--play-mono);}
+ .garden-key[data-on] b {background:#dbfa65;color:#30203e;border-color:#dbfa65;}
+ .turn-hint {font-size:.83rem;color:var(--hw-muted);flex:1 1 180px;}
+ .hw-notes p {margin:12px 0 0;}
+ @keyframes flow{to{stroke-dashoffset:-30;}}
+ @media(prefers-reduced-motion:reduce){.tile[data-wet] .ripple{animation:none;}}
+</style>

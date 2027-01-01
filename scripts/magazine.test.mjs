@@ -30,9 +30,15 @@ const fork = { type: "branch", id: "fork", title: "Which way?", scenes: [
   { id: "door", title: "The door", text: "Turn the key", choices: [{ label: "Open", to: "home" }] },
   { id: "home", title: "Home", text: "Welcome!" }
 ] };
-const all = [desk, quiz, map, compare, steps, fold, lens, music, fork];
 
-test("all nine block types round-trip, including steps with and without images", () => {
+const dailyBlocks = [];
+for (const slug of ["paper-strips-held-by-crossings", "room-in-the-train-lunch-basket", "a-path-for-courtyard-rainwater"]) {
+  const source = await readFile(new URL("../src/content/articles/2027/01/" + slug + ".md", import.meta.url), "utf8");
+  dailyBlocks.push(...parseFrontmatter(source).frontmatter.interactions);
+}
+const all = [desk, quiz, map, compare, steps, fold, lens, music, fork, ...dailyBlocks];
+
+test("all twelve block types round-trip, including steps with and without images", () => {
   assert.deepEqual(interactions.parse(all), all);
 });
 
@@ -170,4 +176,86 @@ test("dragging around the whole ellipse inverts the lamp angle and preserves len
     assert.ok(Math.abs(Math.hypot(dx, dy) - Math.hypot(project(300, 65).dx, project(300, 65).dy)) < 1e-8);
     assert.ok(dx * lampX + dy * lampY < 0);
   }
+});
+
+
+
+test("weave, packing and channels are registered and translations preserve their mechanics", async () => {
+  const blocks = [];
+  for (const slug of ["paper-strips-held-by-crossings", "room-in-the-train-lunch-basket", "a-path-for-courtyard-rainwater"]) {
+    const editions = [];
+    for (const suffix of ["", "-zh"]) {
+      const source = await readFile(new URL("../src/content/articles/2027/01/" + slug + suffix + ".md", import.meta.url), "utf8");
+      editions.push(interactions.parse(parseFrontmatter(source).frontmatter.interactions));
+    }
+    assert.equal(interactionPlan(editions[0]), interactionPlan(editions[1]));
+    blocks.push(editions[0][0]);
+  }
+  const [weave, pack, channels] = blocks;
+  assert.deepEqual(blocks.map(b => b.type), ["weave", "pack", "channels"]);
+
+  const { weavePattern, weaveStats, flipCrossing, reverseWeave, togglePack, packUsed, channelFlow, channelMask, rotateChannel } = await import("../src/components/magazine/handwork.mjs");
+  const plain = weavePattern(5, 5, "plain");
+  assert.deepEqual(weaveStats(plain), {changes:40, longest:1});
+  assert.deepEqual(weaveStats(weavePattern(5, 5, "twill")), {changes:20, longest:2});
+  assert.deepEqual(reverseWeave(reverseWeave(plain)), plain);
+  assert.equal(reverseWeave(plain)[0], "01010");
+  assert.deepEqual(flipCrossing(flipCrossing(plain, 2, 3), 2, 3), plain);
+  assert.deepEqual(flipCrossing(plain, 9, 0), plain);
+
+  let selected = [];
+  for (const id of ["sandwiches", "cooler", "thermos", "cups", "mandarins"]) {
+    const result = togglePack(pack.items, pack.capacity, selected, id);
+    assert.equal(result.ok, true);
+    selected = result.selected;
+  }
+  assert.equal(packUsed(pack.items, selected), 8);
+  const overflow = togglePack(pack.items, pack.capacity, selected, "nuts");
+  assert.deepEqual(overflow, {selected, ok:false, missing:1});
+  selected = togglePack(pack.items, pack.capacity, selected, "sandwiches").selected;
+  assert.equal(packUsed(pack.items, selected), 6);
+  assert.equal(togglePack(pack.items, pack.capacity, selected, "missing").ok, false);
+
+  assert.equal(channelMask("l0"), 1 | 2);
+  assert.equal(channelMask("l1"), 2 | 4);
+  assert.equal(channelMask("l3"), 8 | 1);
+  assert.equal(rotateChannel("t3"), "t0");
+  assert.equal(rotateChannel("#"), "#");
+  const initialFlow = channelFlow(channels.grid, channels.inlet, channels.outlets);
+  assert.deepEqual(initialFlow.wet, [0, 1, 2]);
+  assert.equal(initialFlow.complete, false);
+  const solved = [
+    ["s1", "s1", "t2", "s1"],
+    ["#", "l0", "t1", "s1"],
+    ["l0", "s1", "l0", "s1"]
+  ];
+  assert.deepEqual(channelFlow(solved, 0, channels.outlets), {
+    wet:[0,1,2,3,6,7,10,11], reached:[0,1,2], leaks:0, complete:true
+  });
+  const broken = structuredClone(solved);
+  broken[0][2] = rotateChannel(broken[0][2]);
+  assert.equal(channelFlow(broken, 0, channels.outlets).complete, false);
+
+  const badPack = structuredClone(pack);
+  badPack.pairs[0].requires = ["sandwiches", "missing"];
+  const duplicatePack = structuredClone(pack);
+  duplicatePack.items[1].id = duplicatePack.items[0].id;
+  const impossiblePack = structuredClone(pack);
+  impossiblePack.pairs[0].requires = ["sandwiches", "cooler", "thermos", "container"];
+  for (const bad of [
+    {...weave, pattern:["11111"]},
+    {...weave, pattern:["11111","11111","11111","11111","11112"]},
+    {...weave, warp:["red","#ffffff","#000000"]},
+    badPack, duplicatePack, impossiblePack,
+    {...pack, capacity:13},
+    {...channels, inlet:3},
+    {...channels, grid:[["s0","s0"],["s0","s0","s0"]], outlets:[{row:0,label:"A",text:"Garden"}]},
+    {...channels, grid:[["s9","s0"],["s0","s0"]]},
+    {...channels, outlets:[channels.outlets[0],channels.outlets[0]]},
+    {...channels, grid:solved}
+  ]) assert.equal(interactions.safeParse([bad]).success, false, JSON.stringify(bad));
+
+  assert.notEqual(interactionPlan([weave]), interactionPlan([{...weave,pattern:plain}]));
+  assert.notEqual(interactionPlan([pack]), interactionPlan([{...pack,capacity:9}]));
+  assert.notEqual(interactionPlan([channels]), interactionPlan([{...channels,grid:broken}]));
 });
